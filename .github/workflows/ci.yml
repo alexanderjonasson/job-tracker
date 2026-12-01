@@ -1,0 +1,76 @@
+# Runs the checks and tests, then starts the whole app with Docker Compose,
+# on every pull request and on every push to main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The Prisma client is generated code and isn't in the repo
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Generate route types
+        run: npx next typegen
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+  docker:
+    name: Docker Compose smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same setup as "Getting started" in the README
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Build and start the database, migrations and app
+        run: docker compose up --build --detach
+
+      # Waits until the app answers, which means the migrations ran
+      # and the page could read from the database
+      - name: Check that the app responds
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://localhost:3000 > /dev/null; then
+              echo "The app is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The app never answered"
+          exit 1
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop everything
+        if: always()
+        run: docker compose down --volumes

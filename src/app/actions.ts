@@ -2,50 +2,33 @@
 
 import { refresh } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { JobStatus } from "@/generated/prisma/client";
+import { parseJobId, parseNewJob, parseStatusUpdate } from "@/lib/job-input";
 
 export async function createJob(formData: FormData) {
-  const company = String(formData.get("company") ?? "").trim();
-  const role = String(formData.get("role") ?? "").trim();
-  const url = String(formData.get("url") ?? "").trim();
+  const job = parseNewJob(formData);
+  if (!job) return;
 
-  if (!company || !role) {
-    return;
-  }
-
-  await prisma.job.create({
-    data: { company, role, url: url || null },
-  });
+  await prisma.job.create({ data: job });
 
   refresh();
 }
 
-function isJobStatus(value: string): value is JobStatus {
-  return Object.values(JobStatus).includes(value as JobStatus);
-}
-
 export async function updateJobStatus(formData: FormData) {
-  const id = Number(formData.get("id"));
-  const status = String(formData.get("status"));
+  const update = parseStatusUpdate(formData);
+  if (!update) return;
 
-  if (!Number.isInteger(id) || !isJobStatus(status)) {
-    return;
-  }
-
-  await prisma.job.update({
-    where: { id },
-    data: { status },
+  // updateMany doesn't throw if the job was deleted in another tab
+  await prisma.job.updateMany({
+    where: { id: update.id },
+    data: { status: update.status },
   });
 
   refresh();
 }
 
 export async function deleteJob(formData: FormData) {
-  const id = Number(formData.get("id"));
-
-  if (!Number.isInteger(id)) {
-    return;
-  }
+  const id = parseJobId(formData);
+  if (id === null) return;
 
   await prisma.job.deleteMany({ where: { id } });
 

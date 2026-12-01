@@ -1,5 +1,7 @@
 # Job Tracker
 
+[![CI](https://github.com/alexanderjonasson/job-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/alexanderjonasson/job-tracker/actions/workflows/ci.yml)
+
 A full-stack web app for keeping track of job applications: company, role, link to the job ad and status (Applied → Interview → Offer / Rejected). I built it to learn full-stack development with Next.js, a database and Docker, and I use it myself while I'm looking for a job.
 
 By [Alexander Jonasson](https://github.com/alexanderjonasson).
@@ -27,16 +29,26 @@ By [Alexander Jonasson](https://github.com/alexanderjonasson).
 - PostgreSQL
 - Tailwind CSS
 - Docker and Docker Compose
+- Vitest for unit tests, and GitHub Actions for CI
 
 ## How it works
 
 The home page is a Server Component that reads the applications straight from the database with Prisma, so the database connection never reaches the browser. The forms use Server Actions: they call functions on the server directly, without a separate API, and the input is validated on the server before anything is saved.
+
+The validation lives in plain functions (`src/lib/job-input.ts`) that are unit-tested: company and role are required and limited in length, ids must be positive whole numbers, the status must be one the database knows, and a link is only saved if it's a real `http` or `https` address, so something like `javascript:...` can never end up in a link on the page.
 
 Docker Compose runs three services:
 
 - `db`: PostgreSQL, with a health check
 - `migrate`: applies the Prisma migrations once the database is ready, then exits
 - `app`: the Next.js app, built with a multi-stage Dockerfile and `output: "standalone"` to keep the image small
+
+## CI
+
+GitHub Actions runs on every pull request and every push to `main` (`.github/workflows/ci.yml`):
+
+- **Checks:** type checking, ESLint and the unit tests
+- **Docker Compose smoke test:** starts the whole app exactly as in "Getting started" below, then waits until the page answers. That proves the image builds, the migrations run and the app can read from the database.
 
 ## Getting started
 
@@ -61,6 +73,14 @@ docker compose up -d db
 npx prisma migrate dev
 npx prisma generate
 npm run dev
+```
+
+Run the checks and tests:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
 ```
 
 ## Next steps
