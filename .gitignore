@@ -49,3 +49,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# Written by `next dev` for AI coding tools
+AGENTS.md

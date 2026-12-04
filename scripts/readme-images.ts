@@ -1,0 +1,44 @@
+// Takes the screenshots in docs/ from a running app with demo data.
+//
+// Usage: npm run seed:demo, start the app with DEMO_MODE=true, then
+//        npm run readme-images
+import { chromium, type Page } from "@playwright/test";
+
+const baseUrl = process.env.BASE_URL ?? "http://localhost:3000";
+
+async function setTheme(page: Page, theme: "light" | "dark") {
+  await page.evaluate((t) => localStorage.setItem("theme", t), theme);
+  await page.reload();
+}
+
+// Waits for the streamed content, and hides the Next.js dev tools badge
+async function snap(page: Page, waitFor: string, path: string) {
+  await page.getByText(waitFor).first().waitFor();
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+  await page.screenshot({ path });
+}
+
+async function main() {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
+
+  await page.goto(baseUrl);
+  await page.getByRole("button", { name: "Try the demo account" }).click();
+  await page.waitForURL("**/jobs");
+
+  await setTheme(page, "light");
+  await snap(page, "Response rate", "docs/applications.png");
+
+  await page.getByRole("link", { name: "Oakline Bank" }).click();
+  await page.getByRole("heading", { name: "Oakline Bank", level: 1 }).waitFor();
+  await setTheme(page, "dark");
+  await snap(page, "Timeline", "docs/details-dark.png");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${baseUrl}/jobs?status=followup`);
+  await snap(page, "time to follow up", "docs/mobile-dark.png");
+
+  await browser.close();
+}
+
+main();
