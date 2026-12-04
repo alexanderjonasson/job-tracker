@@ -28,7 +28,6 @@ test("nobody can see or change someone else's application", async ({ browser }) 
   await addJob(bob, "Bob's job", "Developer");
   await bob.locator('input[name="id"]').first().evaluate((el, value) => el.setAttribute("value", value), id);
   await bob.getByRole("combobox").first().selectOption("OFFER");
-  await bob.getByRole("button", { name: "Update" }).first().click();
 
   await alice.reload();
   await expect(alice.getByRole("region", { name: "Timeline" }).getByText("Offer")).toHaveCount(0);

@@ -5,7 +5,7 @@ import { getSession } from "@/lib/dal";
 import { getProgress } from "@/lib/stages";
 import { DemoButton } from "@/components/DemoButton";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
-import { button, link, muted, pageWidth } from "@/lib/ui";
+import { button, link, muted, pageWidth, stagger } from "@/lib/ui";
 
 async function RedirectSignedIn() {
   if (await getSession()) redirect("/jobs");
@@ -29,39 +29,39 @@ export default function Home() {
 
       <div className="grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <h1 className="max-w-[14ch] text-[2.75rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance sm:text-6xl">
+          <h1 style={stagger(0)} className="settle max-w-[14ch] text-[2.75rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance sm:text-6xl">
             Know where every application stands
           </h1>
-          <p className={`mt-6 max-w-[46ch] text-lg leading-relaxed ${muted}`}>
+          <p style={stagger(1)} className={`settle mt-6 max-w-[46ch] text-lg leading-relaxed ${muted}`}>
             Log each job you apply for, move it along as you hear back, and see which companies
             have gone quiet long enough for a follow-up email.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
+          <div style={stagger(2)} className="settle mt-9 flex flex-wrap gap-3">
             <DemoButton className={button("primary", "lg")}>Try the demo</DemoButton>
             <Link href="/sign-up" className={button("secondary", "lg")}>
               Create an account
             </Link>
           </div>
-          <p className={`mt-4 text-sm ${muted}`}>
+          <p style={stagger(3)} className={`settle mt-4 text-sm ${muted}`}>
             The demo opens with eight example applications. No sign-up needed.
           </p>
         </div>
 
         <figure aria-label="An example of the application list" className="border-y border-rule">
           <ul className="divide-y divide-rule">
-            {preview.map((row) => {
+            {preview.map((row, i) => {
               const progress = getProgress({
                 status: row.status,
                 statusChanges: [{ status: "APPLIED" }, ...row.history.map((status) => ({ status }))],
               });
               return (
-                <li key={row.company} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4">
+                <li key={row.company} style={stagger(i + 3)} className="settle grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{row.company}</p>
                     <p className={`truncate text-sm ${muted}`}>{row.role}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
-                    <StageTrack progress={progress} />
+                    <StageTrack progress={progress} drawAfter={420 + i * 110} />
                     <ProgressLabel progress={progress} />
                   </div>
                   <p

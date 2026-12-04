@@ -24,7 +24,7 @@ export function AddJob({ startOpen }: { startOpen: boolean }) {
         <section
           id="add-job"
           aria-label="Add application"
-          className="col-span-2 mt-6 rounded-lg border border-rule bg-surface p-5 sm:p-7">
+          className="settle col-span-2 mt-6 rounded-lg border border-rule bg-surface p-5 sm:p-7">
           <JobForm action={createJob} submitLabel="Add application" savedMessage="Added to your list." />
         </section>
       )}

@@ -1,4 +1,5 @@
 import type { JobStats } from "@/lib/stats";
+import { stagger } from "@/lib/ui";
 
 // The job search as a funnel: how many were sent, how many got an answer,
 // and how far they got. Bar widths are shares of everything sent.
@@ -12,13 +13,13 @@ export function Funnel({ stats }: { stats: JobStats }) {
 
   return (
     <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2.5">
-      {rows.map((row) => (
+      {rows.map((row, i) => (
         <div key={row.label} className="contents">
           <dt className="text-sm text-muted">{row.label}</dt>
           <div className="h-2 rounded-full bg-rule" aria-hidden="true">
             <div
-              className={`h-full rounded-full ${row.bar}`}
-              style={{ width: stats.total ? `${(row.value / stats.total) * 100}%` : 0 }}
+              className={`bar-grow h-full rounded-full ${row.bar}`}
+              style={{ ...stagger(i), width: stats.total ? `${(row.value / stats.total) * 100}%` : 0 }}
             />
           </div>
           <dd className="text-right font-semibold tabular-nums">

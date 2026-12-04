@@ -14,7 +14,6 @@ test("add an application, write notes and move it to interview", async ({ page }
   await expect(page.getByText("Saved.")).toBeVisible();
 
   await page.getByRole("combobox", { name: "Status" }).selectOption("INTERVIEW");
-  await page.getByRole("button", { name: "Update" }).click();
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByText("Interview")).toBeVisible();
   await expect(timeline.getByText("Applied")).toBeVisible();

@@ -16,7 +16,7 @@ import { AddJob } from "@/components/AddJob";
 import { Funnel } from "@/components/Funnel";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
-import { button, focusRing, input, link, muted, pageWidth } from "@/lib/ui";
+import { button, focusRing, input, link, muted, pageWidth, stagger } from "@/lib/ui";
 import { deleteJob } from "./actions";
 
 export const metadata: Metadata = { title: "Applications" };
@@ -196,13 +196,14 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule max-md:block">
-                    {jobs.map((job) => {
+                    {jobs.map((job, i) => {
                       const progress = getProgress(job);
                       const waiting = needsFollowUp(job, now);
                       return (
                         <tr
                           key={job.id}
-                          className="align-middle hover:bg-surface max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-4 max-md:gap-y-2 max-md:py-4">
+                          style={stagger(i)}
+                          className="settle align-middle hover:bg-surface max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-4 max-md:gap-y-2 max-md:py-4">
                           <td className="py-3 pr-4 max-md:p-0 md:max-w-0">
                             <Link
                               href={`/jobs/${job.id}`}
