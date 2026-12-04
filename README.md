@@ -4,8 +4,12 @@
 
 Keeps track of job applications: company, role, the link to the ad, your notes and where each one stands. It tells you which applications have gone two weeks without an answer, so you know who to follow up with.
 
+**[Try the live demo](https://job-tracker-topaz-xi.vercel.app)**: press *Try the demo* and you get an account of your own with eight example applications. It's deleted after 24 hours.
+
+<img src="docs/start.png" alt="The start page with a demo button and a preview of applications at different stages" width="100%" />
+
 <p>
-  <img src="docs/applications.png" alt="The applications page with stats, search, status filters and the list" width="66%" />
+  <img src="docs/applications.png" alt="The applications page with the funnel, search, status filters and the list" width="66%" />
   <img src="docs/mobile-dark.png" alt="The follow-up filter on a phone in dark mode" width="30%" />
 </p>
 <img src="docs/details-dark.png" alt="One application with its notes, status and a timeline of status changes" width="66%" />
@@ -71,4 +75,4 @@ npx playwright install chromium   # once
 npm run test:e2e                  # end-to-end tests, with the app running
 ```
 
-The screenshots above are taken by `npm run readme-images` with the app running. On Vercel, set `CRON_SECRET` so the nightly clean-up of demo accounts can run (see `vercel.json`).
+The screenshots above are taken by `npm run readme-images` with the app running. The live demo runs on Vercel with a Neon Postgres database, and migrations run as part of the build. On Vercel, set `CRON_SECRET` so the nightly clean-up of demo accounts can run (see `vercel.json`).
