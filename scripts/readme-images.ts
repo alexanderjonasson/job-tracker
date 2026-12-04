@@ -40,7 +40,7 @@ async function main() {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${baseUrl}/jobs?status=followup`);
-  await snap(page, "days without an answer", "docs/mobile-dark.png");
+  await snap(page, "days, no answer", "docs/mobile-dark.png");
 
   await browser.close();
 }

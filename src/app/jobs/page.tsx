@@ -16,7 +16,7 @@ import { AddJob } from "@/components/AddJob";
 import { Funnel } from "@/components/Funnel";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
-import { button, buttonSecondary, focusRing, input, link, muted, pageWidth } from "@/lib/ui";
+import { button, focusRing, input, link, muted, pageWidth } from "@/lib/ui";
 import { deleteJob } from "./actions";
 
 export const metadata: Metadata = { title: "Applications" };
@@ -77,51 +77,76 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
     { status: "followup", label: "Waiting for an answer", count: followUps },
   ];
 
+  // A coloured dot per status in the sidebar, the same colours as the funnel
+  const dots: Record<string, string> = {
+    APPLIED: "bg-applied",
+    INTERVIEW: "bg-interview",
+    OFFER: "bg-offer",
+    REJECTED: "bg-rejected",
+    followup: "bg-waiting",
+  };
+
   return (
-    <>
-      <div className="grid grid-cols-[1fr_auto] items-center">
-        <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Applications</h1>
-        <AddJob startOpen={all.length === 0} />
-      </div>
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+      <aside aria-label="Overview" className="lg:sticky lg:top-8 lg:self-start">
+        <nav
+          aria-label="Filter by status"
+          className="-mx-1 flex gap-1 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5">
+          {tabs.map((tab) => {
+            const active = filters.status === tab.status;
+            return (
+              <Link
+                key={tab.label}
+                href={filterHref(tab.status, filters.search)}
+                aria-current={active ? "page" : undefined}
+                className={`flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap ${focusRing} ${
+                  active ? "bg-accent-soft font-semibold text-ink" : "text-muted hover:bg-rule/60 hover:text-ink"
+                }`}>
+                <span
+                  aria-hidden="true"
+                  className={`size-2 shrink-0 rounded-full ${tab.status ? dots[tab.status] : "border border-muted"}`}
+                />
+                <span className="lg:flex-1">{tab.label}</span>
+                <span className="text-muted tabular-nums">{tab.count}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-      {all.length === 0 ?
-        <p className={`mt-10 max-w-[52ch] ${muted}`}>
-          Nothing here yet. Add the first job you&apos;ve applied for, and it shows up here with
-          where it stands.
-        </p>
-      : <>
-          <section
-            aria-label="Summary"
-            className="mt-10 grid gap-8 border-y border-rule py-8 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-14">
+        {all.length > 0 && (
+          <section aria-label="Summary" className="mt-8 hidden border-t border-rule pt-6 lg:block">
             <Funnel stats={stats} />
-            <div className="self-center">
+            <p className={`mt-5 text-sm ${muted}`}>
               {followUps > 0 ?
-                <div className="rounded-lg bg-waiting-soft p-5">
-                  <p className="font-semibold text-waiting">
-                    {followUps === 1 ?
-                      "1 application has"
-                    : `${followUps} applications have`}{" "}
-                    waited more than {followUpAfterDays} days for an answer
-                  </p>
-                  <p className={`mt-1 text-sm ${muted}`}>
-                    A short, friendly email asking about the process often gets things moving.
-                  </p>
-                  {filters.status !== "followup" && (
-                    <Link href={filterHref("followup", "")} className={`mt-3 inline-block text-sm font-semibold ${link}`}>
-                      Show {followUps === 1 ? "it" : "them"}
-                    </Link>
-                  )}
-                </div>
-              : <p className={muted}>
-                  Nothing to follow up on. Applications without an answer after {followUpAfterDays} days show
-                  up here.
-                </p>
-              }
-            </div>
+                <>
+                  <span className="font-semibold text-waiting">
+                    {followUps === 1 ? "1 application has" : `${followUps} have`} waited over {followUpAfterDays} days.
+                  </span>{" "}
+                  A short, friendly email asking about the process often gets things moving.
+                </>
+              : `Applications without an answer after ${followUpAfterDays} days show up under Waiting for an answer.`}
+            </p>
           </section>
+        )}
+      </aside>
 
-          <div className="mt-8 flex flex-col gap-4">
-            <form action="/jobs" role="search" className="flex max-w-xl gap-2">
+      <div className="mt-6 lg:mt-0">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-4">
+          <h1 className="text-2xl font-bold tracking-[-0.02em]">Applications</h1>
+          <AddJob startOpen={all.length === 0} />
+        </div>
+
+        {all.length === 0 ?
+          <p className={`mt-10 max-w-[52ch] ${muted}`}>
+            Nothing here yet. Add the first job you&apos;ve applied for, and it shows up here with where it stands.
+          </p>
+        : <>
+            {/* On small screens the funnel sits above the list instead of in the sidebar */}
+            <section aria-label="Summary" className="mt-6 border-y border-rule py-5 lg:hidden">
+              <Funnel stats={stats} />
+            </section>
+
+            <form action="/jobs" role="search" className="mt-6 flex max-w-md gap-2">
               {filters.status && <input type="hidden" name="status" value={filters.status} />}
               <label className="flex-1">
                 <span className="sr-only">Search company, role or notes</span>
@@ -130,92 +155,107 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
                   name="q"
                   defaultValue={filters.search}
                   placeholder="Search company, role or notes"
-                  className={input}
+                  className={`${input} py-1.5 text-sm`}
                 />
               </label>
-              <button type="submit" className={buttonSecondary}>
+              <button type="submit" className={button("secondary", "sm")}>
                 Search
               </button>
             </form>
 
-            <nav aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule [scrollbar-width:none]">
-              {tabs.map((tab) => {
-                const active = filters.status === tab.status;
-                return (
-                  <Link
-                    key={tab.label}
-                    href={filterHref(tab.status, filters.search)}
-                    aria-current={active ? "page" : undefined}
-                    className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap ${focusRing} ${
-                      active ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
-                    }`}>
-                    {tab.label} <span className="ml-0.5 text-muted">{tab.count}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          {jobs.length === 0 ?
-            <p className={`py-10 ${muted}`}>
-              Nothing matches.{" "}
-              <Link href="/jobs" className={link}>
-                Show all applications
-              </Link>
-            </p>
-          : <ul className="divide-y divide-rule">
-              {jobs.map((job) => {
-                const progress = getProgress(job);
-                const waiting = needsFollowUp(job, now);
-                return (
-                  <li
-                    key={job.id}
-                    className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_11rem_auto] md:items-center">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-[1.0625rem] font-semibold">
-                        <Link href={`/jobs/${job.id}`} className={`rounded-sm hover:text-accent ${focusRing}`}>
-                          {job.company}
-                        </Link>
-                      </h2>
-                      <p className={`truncate ${muted}`}>{job.role}</p>
-                      <p className="mt-1 text-sm">
-                        <span className={muted}>Applied {formatDate(job.appliedAt)}</span>
-                        {waiting && (
-                          <span className="ml-3 font-medium text-waiting">
-                            {daysBetween(job.appliedAt, now)} days without an answer
-                          </span>
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5">
-                      <StageTrack progress={progress} />
-                      <ProgressLabel progress={progress} />
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <StatusForm id={job.id} status={job.status} label={`Status for ${job.company}`} />
-                      <form action={deleteJob}>
-                        <input type="hidden" name="id" value={job.id} />
-                        <button type="submit" className={button("danger", "sm")} aria-label={`Delete ${job.company}`}>
-                          Delete
-                        </button>
-                      </form>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          }
-        </>
-      }
-    </>
+            {jobs.length === 0 ?
+              <p className={`py-10 ${muted}`}>
+                Nothing matches.{" "}
+                <Link href="/jobs" className={link}>
+                  Show all applications
+                </Link>
+              </p>
+            : <div className="mt-4 md:overflow-x-auto">
+                {/* A table on wide screens; on phones each row becomes a small block */}
+                <table className="w-full text-sm max-md:block md:min-w-[44rem]">
+                  <caption className="sr-only">
+                    {jobs.length} {jobs.length === 1 ? "application" : "applications"}
+                  </caption>
+                  <thead className="max-md:sr-only">
+                    <tr className={`border-b border-rule-strong text-left text-xs ${muted}`}>
+                      <th scope="col" className="w-full py-2 pr-4 font-medium">
+                        Company and role
+                      </th>
+                      <th scope="col" className="py-2 pr-4 font-medium">
+                        Applied
+                      </th>
+                      <th scope="col" className="py-2 pr-4 font-medium">
+                        Progress
+                      </th>
+                      <th scope="col" className="py-2 font-medium">
+                        Status
+                      </th>
+                      <th scope="col" className="py-2">
+                        <span className="sr-only">Delete</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rule max-md:block">
+                    {jobs.map((job) => {
+                      const progress = getProgress(job);
+                      const waiting = needsFollowUp(job, now);
+                      return (
+                        <tr
+                          key={job.id}
+                          className="align-middle hover:bg-surface max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-4 max-md:gap-y-2 max-md:py-4">
+                          <td className="py-3 pr-4 max-md:p-0 md:max-w-0">
+                            <Link
+                              href={`/jobs/${job.id}`}
+                              className={`block truncate rounded-sm font-semibold hover:text-accent ${focusRing}`}>
+                              {job.company}
+                            </Link>
+                            <span className={`block truncate ${muted}`}>{job.role}</span>
+                          </td>
+                          <td className="py-3 pr-4 whitespace-nowrap tabular-nums max-md:p-0 max-md:text-right">
+                            {formatDate(job.appliedAt)}
+                            {waiting && (
+                              <span className="block text-xs font-medium text-waiting [font-variant-numeric:normal]">
+                                {daysBetween(job.appliedAt, now)} days, no answer
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-4 max-md:col-span-2 max-md:p-0">
+                            <span className="flex items-center gap-2.5 whitespace-nowrap md:flex-col md:items-start md:gap-1">
+                              <StageTrack progress={progress} />
+                              <ProgressLabel progress={progress} />
+                            </span>
+                          </td>
+                          <td className="py-3 max-md:p-0">
+                            <StatusForm id={job.id} status={job.status} label={`Status for ${job.company}`} />
+                          </td>
+                          <td className="py-3 pl-2 text-right max-md:p-0">
+                            <form action={deleteJob}>
+                              <input type="hidden" name="id" value={job.id} />
+                              <button
+                                type="submit"
+                                className={button("danger", "sm")}
+                                aria-label={`Delete ${job.company}`}>
+                                Delete
+                              </button>
+                            </form>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            }
+          </>
+        }
+      </div>
+    </div>
   );
 }
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
   return (
-    <main className={`${pageWidth} py-10 sm:py-14`}>
+    <main className={`${pageWidth} py-8 sm:py-10`}>
       <Suspense fallback={<p className={muted}>Loading your applications...</p>}>
         <Applications searchParams={searchParams} />
       </Suspense>
