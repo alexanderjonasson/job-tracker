@@ -2,25 +2,80 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* One accent (pine) for actions, and one muted colour per stage of an
+   application. Everything else is ink on paper. */
 :root {
-  --background: #f9fafb;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #fbfbf9;
+  --surface: #ffffff;
+  --ink: #1f2430;
+  --muted: #5b6270;
+  --rule: #e3e5e8;
+  --rule-strong: #c9cdd3;
+  --accent: #1f5e4b;
+  --accent-hover: #174a3b;
+  --on-accent: #ffffff;
+  --accent-soft: #e6f0ec;
+  --applied: #6b7a90;
+  --interview: #b3771a;
+  --offer: #1f5e4b;
+  --rejected: #a3473c;
+  --rejected-soft: #f7ebe9;
+  --waiting: #8a5a0b;
+  --waiting-soft: #fbf3e4;
 }
 
 .dark {
-  --background: #030712;
-  --foreground: #ededed;
+  --paper: #15181d;
+  --surface: #1b1f26;
+  --ink: #e6e8eb;
+  --muted: #9aa1ac;
+  --rule: #2a2f38;
+  --rule-strong: #3a404b;
+  --accent: #7cc7a8;
+  --accent-hover: #95d4ba;
+  --on-accent: #0f2a21;
+  --accent-soft: #1d3029;
+  --applied: #8a97ab;
+  --interview: #e0a646;
+  --offer: #7cc7a8;
+  --rejected: #d07a6e;
+  --rejected-soft: #33211f;
+  --waiting: #e8b866;
+  --waiting-soft: #2e2618;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-applied: var(--applied);
+  --color-interview: var(--interview);
+  --color-offer: var(--offer);
+  --color-rejected: var(--rejected);
+  --color-rejected-soft: var(--rejected-soft);
+  --color-waiting: var(--waiting);
+  --color-waiting-soft: var(--waiting-soft);
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

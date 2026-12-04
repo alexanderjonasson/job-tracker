@@ -11,10 +11,14 @@ export async function signUp(page: Page, name = "Test User") {
   return email;
 }
 
+export function addJobForm(page: Page) {
+  return page.getByRole("region", { name: "Add application" });
+}
+
 export async function addJob(page: Page, company: string, role: string, notes = "") {
-  const form = page.locator("details");
-  if (!(await form.evaluate((el) => (el as HTMLDetailsElement).open))) {
-    await page.getByText("Add application", { exact: true }).first().click();
+  const form = addJobForm(page);
+  if (!(await form.isVisible())) {
+    await page.getByRole("button", { name: "Add application" }).click();
   }
   await form.getByLabel("Company").fill(company);
   await form.getByLabel("Role").fill(role);

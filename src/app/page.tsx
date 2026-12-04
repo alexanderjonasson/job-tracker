@@ -2,55 +2,85 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/dal";
-import { isDemoMode } from "@/lib/demo";
+import { getProgress } from "@/lib/stages";
 import { DemoButton } from "@/components/DemoButton";
-import { buttonPrimary, buttonSecondary, card, muted } from "@/lib/ui";
+import { ProgressLabel, StageTrack } from "@/components/StageTrack";
+import { button, link, muted, pageWidth } from "@/lib/ui";
 
 async function RedirectSignedIn() {
   if (await getSession()) redirect("/jobs");
   return null;
 }
 
-const features = [
-  ["Every application in one list", "Company, role, the link to the ad and your own notes."],
-  ["A timeline per application", "See when you applied, got the interview and heard back."],
-  ["Knows when to follow up", "Applications without an answer after two weeks are flagged."],
-  ["Your numbers", "Response rate, interviews and offers, counted from the history."],
-];
+// A few rows of what the list looks like, drawn with the app's own pieces
+const preview = [
+  { company: "Granite Software", role: "Next.js Developer", status: "OFFER", history: ["INTERVIEW", "OFFER"], when: "Offer on 29 Nov" },
+  { company: "Kestrel Games", role: "Web Developer", status: "INTERVIEW", history: ["INTERVIEW"], when: "Interview on 19 Nov" },
+  { company: "Fjord Logistics", role: "React Developer", status: "APPLIED", history: [], when: "18 days without an answer", waiting: true },
+  { company: "Oakline Bank", role: "Junior Developer", status: "REJECTED", history: ["INTERVIEW", "REJECTED"], when: "Rejected on 19 Nov" },
+] as const;
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-14 sm:py-20">
+    <main className={`${pageWidth} py-14 sm:py-24`}>
       <Suspense>
         <RedirectSignedIn />
       </Suspense>
 
-      <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-        Keep track of your job search
-      </h1>
-      <p className={`mt-4 max-w-xl text-lg ${muted}`}>
-        Every application in one place, with a timeline of what happened
-        and a nudge when it is time to follow up.
-      </p>
+      <div className="grid items-center gap-14 lg:grid-cols-[1fr_1.1fr]">
+        <div>
+          <h1 className="max-w-[14ch] text-[2.75rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance sm:text-6xl">
+            Know where every application stands
+          </h1>
+          <p className={`mt-6 max-w-[46ch] text-lg leading-relaxed ${muted}`}>
+            Log each job you apply for, move it along as you hear back, and see which companies
+            have gone quiet long enough for a follow-up email.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <DemoButton className={button("primary", "lg")}>Try the demo</DemoButton>
+            <Link href="/sign-up" className={button("secondary", "lg")}>
+              Create an account
+            </Link>
+          </div>
+          <p className={`mt-4 text-sm ${muted}`}>
+            The demo opens with eight example applications. No sign-up needed.
+          </p>
+        </div>
 
-      <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row">
-        <Link href="/sign-up" className={`${buttonPrimary} sm:flex-1`}>
-          Create a free account
-        </Link>
-        <Link href="/sign-in" className={`${buttonSecondary} sm:flex-1`}>
-          Sign in
-        </Link>
+        <figure aria-label="An example of the application list" className="border-y border-rule">
+          <ul className="divide-y divide-rule">
+            {preview.map((row) => {
+              const progress = getProgress({
+                status: row.status,
+                statusChanges: [{ status: "APPLIED" }, ...row.history.map((status) => ({ status }))],
+              });
+              return (
+                <li key={row.company} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{row.company}</p>
+                    <p className={`truncate text-sm ${muted}`}>{row.role}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <StageTrack progress={progress} />
+                    <ProgressLabel progress={progress} />
+                  </div>
+                  <p
+                    className={`col-span-2 text-sm ${"waiting" in row ? "font-medium text-waiting" : muted}`}>
+                    {row.when}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </figure>
       </div>
-      {isDemoMode() && <DemoButton className="mt-3 max-w-md" />}
 
-      <ul className="mt-14 grid gap-4 sm:grid-cols-2">
-        {features.map(([title, text]) => (
-          <li key={title} className={card}>
-            <h2 className="font-semibold">{title}</h2>
-            <p className={`mt-1 text-sm ${muted}`}>{text}</p>
-          </li>
-        ))}
-      </ul>
+      <footer className={`mt-24 border-t border-rule pt-6 text-sm ${muted}`}>
+        Built by Alexander Jonasson.{" "}
+        <a href="https://github.com/alexanderjonasson/job-tracker" className={link}>
+          Source code on GitHub
+        </a>
+      </footer>
     </main>
   );
 }

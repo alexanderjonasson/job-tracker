@@ -10,7 +10,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [state, formAction, pending] = useActionState(isSignUp ? signUp : signIn, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-5">
       {isSignUp && (
         <label className="block">
           <span className={label}>Name</span>
@@ -19,14 +19,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       )}
       <label className="block">
         <span className={label}>Email</span>
-        <input
-          name="email"
-          type="email"
-          required
-          defaultValue={state?.email}
-          autoComplete="email"
-          className={input}
-        />
+        <input name="email" type="email" required defaultValue={state?.email} autoComplete="email" className={input} />
       </label>
       <label className="block">
         <span className={label}>Password</span>
@@ -36,9 +29,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           required
           minLength={isSignUp ? 8 : undefined}
           autoComplete={isSignUp ? "new-password" : "current-password"}
+          aria-describedby={isSignUp ? "password-hint" : undefined}
           className={input}
         />
-        {isSignUp && <span className={`mt-1 block text-xs ${muted}`}>At least 8 characters</span>}
+        {isSignUp && (
+          <span id="password-hint" className={`mt-1.5 block text-sm ${muted}`}>
+            At least 8 characters
+          </span>
+        )}
       </label>
 
       {state?.error && (
@@ -53,7 +51,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         : pending ? "Signing in..." : "Sign in"}
       </button>
 
-      <p className={`text-center text-sm ${muted}`}>
+      <p className={`text-sm ${muted}`}>
         {isSignUp ? "Already have an account? " : "No account yet? "}
         <Link href={isSignUp ? "/sign-in" : "/sign-up"} className={link}>
           {isSignUp ? "Sign in" : "Create one"}

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { addJob, signUp } from "./helpers";
+import { addJob, addJobForm, signUp } from "./helpers";
 
 test("add an application, write notes and move it to interview", async ({ page }) => {
   await signUp(page);
-  await expect(page.getByText("No applications yet")).toBeVisible();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
 
   await addJob(page, "Acme", "Frontend Developer");
   await page.getByRole("link", { name: "Acme" }).click();
@@ -28,7 +28,8 @@ test("add an application, write notes and move it to interview", async ({ page }
 
 test("a bad link is explained and what was typed is kept", async ({ page }) => {
   await signUp(page);
-  const form = page.locator("details");
+  // With no applications yet the form is already open
+  const form = addJobForm(page);
   await form.getByLabel("Company").fill("Acme");
   await form.getByLabel("Role").fill("Developer");
   // type="url" would stop this in the browser, so remove it to test the server
@@ -58,5 +59,17 @@ test("delete an application", async ({ page }) => {
   await signUp(page);
   await addJob(page, "Acme", "Developer");
   await page.getByRole("button", { name: "Delete Acme" }).click();
-  await expect(page.getByText("No applications yet")).toBeVisible();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+});
+
+test("the demo opens a fresh account with example data", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await expect(page).toHaveURL("/jobs");
+  await expect(page.getByText("You're in a demo account")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Northwind Systems" })).toBeVisible();
+
+  // Each visitor gets an account of their own, so changes here touch no one else
+  await page.getByRole("button", { name: "Delete Northwind Systems" }).click();
+  await expect(page.getByRole("link", { name: "Northwind Systems" })).toHaveCount(0);
 });

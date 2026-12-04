@@ -7,6 +7,7 @@ type JobWithHistory = {
 
 export type JobStats = {
   total: number;
+  answered: number;
   responseRate: number;
   interviews: number;
   offers: number;
@@ -24,6 +25,7 @@ export function getStats(jobs: JobWithHistory[]): JobStats {
 
   return {
     total: jobs.length,
+    answered,
     responseRate: jobs.length ? Math.round((answered / jobs.length) * 100) : 0,
     interviews: jobs.filter((job) => reached(job, "INTERVIEW")).length,
     offers: jobs.filter((job) => reached(job, "OFFER")).length,

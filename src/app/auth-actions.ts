@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
-import { DEMO_EMAIL, DEMO_PASSWORD, isDemoMode } from "@/lib/demo";
+import { randomBytes, randomUUID } from "node:crypto";
+import { demoEmail, demoJobs } from "@/lib/demo";
+import { prisma } from "@/lib/prisma";
 
 export type AuthFormState = { error: string; name?: string; email?: string } | null;
 
@@ -49,20 +51,24 @@ export async function signIn(
   redirect("/jobs");
 }
 
-export async function signInAsDemo(): Promise<AuthFormState> {
-  if (!isDemoMode()) return { error: "The demo account is only on the hosted demo." };
+// A fresh account with example applications. The password is random and
+// never shown: the account lives as long as the session cookie, and is
+// deleted after a day anyway.
+export async function startDemo(): Promise<AuthFormState> {
+  const { user } = await auth.api.signUpEmail({
+    body: {
+      name: "Demo User",
+      email: demoEmail(randomUUID()),
+      password: randomBytes(24).toString("base64url"),
+    },
+    headers: await headers(),
+  });
 
-  try {
-    await auth.api.signInEmail({
-      body: { email: DEMO_EMAIL, password: DEMO_PASSWORD },
-      headers: await headers(),
-    });
-  } catch (error) {
-    if (error instanceof APIError) {
-      return { error: "The demo account isn't set up yet. Try again later." };
-    }
-    throw error;
-  }
+  await prisma.$transaction(
+    demoJobs(user.id, new Date()).map(({ statusChanges, ...job }) =>
+      prisma.job.create({ data: { ...job, statusChanges: { create: statusChanges } } }),
+    ),
+  );
 
   redirect("/jobs");
 }

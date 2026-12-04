@@ -9,24 +9,17 @@ import { requireUser } from "@/lib/dal";
 import { type JobFilters, type StatusFilter, parseFilters } from "@/lib/job-input";
 import { daysBetween, followUpAfterDays, needsFollowUp } from "@/lib/follow-up";
 import { getStats } from "@/lib/stats";
+import { getProgress } from "@/lib/stages";
 import { statusLabels } from "@/lib/status";
 import { formatDate } from "@/lib/format";
-import { JobForm } from "@/components/JobForm";
-import { StatusBadge } from "@/components/StatusBadge";
+import { AddJob } from "@/components/AddJob";
+import { Funnel } from "@/components/Funnel";
+import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
-import { buttonDanger, buttonSecondary, card, focusRing, input, link, muted } from "@/lib/ui";
-import { createJob, deleteJob } from "./actions";
+import { button, buttonSecondary, focusRing, input, link, muted, pageWidth } from "@/lib/ui";
+import { deleteJob } from "./actions";
 
 export const metadata: Metadata = { title: "Applications" };
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className={`${card} p-4`}>
-      <dt className={`text-sm ${muted}`}>{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold">{value}</dd>
-    </div>
-  );
-}
 
 function filterHref(status: StatusFilter, search: string) {
   const params = new URLSearchParams();
@@ -70,129 +63,151 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
     prisma.job.findMany({
       where: whereFor(user.id, filters, now),
       orderBy: { appliedAt: "desc" },
+      include: { statusChanges: { select: { status: true } } },
     }),
   ]);
 
   const stats = getStats(all);
   const followUps = all.filter((job) => needsFollowUp(job, now)).length;
-  const counts = Object.fromEntries(
-    Object.values(JobStatus).map((status) => [status, all.filter((job) => job.status === status).length]),
-  ) as Record<JobStatus, number>;
+  const count = (status: JobStatus) => all.filter((job) => job.status === status).length;
 
   const tabs: { status: StatusFilter; label: string; count: number }[] = [
     { status: null, label: "All", count: all.length },
-    ...Object.values(JobStatus).map((status) => ({ status, label: statusLabels[status], count: counts[status] })),
-    { status: "followup", label: "Follow up", count: followUps },
+    ...Object.values(JobStatus).map((status) => ({ status, label: statusLabels[status], count: count(status) })),
+    { status: "followup", label: "Waiting for an answer", count: followUps },
   ];
 
   return (
     <>
-      <dl className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Applications" value={stats.total} />
-        <Stat label="Response rate" value={`${stats.responseRate}%`} />
-        <Stat label="Interviews" value={stats.interviews} />
-        <Stat label="Offers" value={stats.offers} />
-      </dl>
-
-      <details className={`${card} mb-8`} open={all.length === 0}>
-        <summary className={`cursor-pointer rounded text-lg font-semibold ${focusRing}`}>
-          Add application
-        </summary>
-        <div className="mt-4">
-          <JobForm action={createJob} submitLabel="Add application" savedMessage="Added." />
-        </div>
-      </details>
-
-      {all.length > 0 && (
-        <div className="mb-6 space-y-3">
-          <form action="/jobs" role="search" className="flex gap-2">
-            {filters.status && <input type="hidden" name="status" value={filters.status} />}
-            <label className="flex-1">
-              <span className="sr-only">Search company, role or notes</span>
-              <input
-                type="search"
-                name="q"
-                defaultValue={filters.search}
-                placeholder="Search company, role or notes"
-                className={input}
-              />
-            </label>
-            <button type="submit" className={buttonSecondary}>
-              Search
-            </button>
-          </form>
-
-          <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-            {tabs.map((tab) => {
-              const active = filters.status === tab.status;
-              return (
-                <Link
-                  key={tab.label}
-                  href={filterHref(tab.status, filters.search)}
-                  aria-current={active ? "page" : undefined}
-                  className={`rounded-full border px-3 py-1 text-sm font-medium ${focusRing} ${
-                    active ?
-                      "border-blue-600 bg-blue-600 text-white"
-                    : "border-gray-300 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-                  }`}>
-                  {tab.label} <span className={active ? "" : muted}>{tab.count}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      )}
+      <div className="grid grid-cols-[1fr_auto] items-center">
+        <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Applications</h1>
+        <AddJob startOpen={all.length === 0} />
+      </div>
 
       {all.length === 0 ?
-        <p className={`rounded-xl border border-dashed border-gray-300 p-10 text-center dark:border-gray-700 ${muted}`}>
-          No applications yet. Add your first one above.
+        <p className={`mt-10 max-w-[52ch] ${muted}`}>
+          Nothing here yet. Add the first job you&apos;ve applied for, and it shows up here with
+          where it stands.
         </p>
-      : jobs.length === 0 ?
-        <p className={`p-6 text-center ${muted}`}>
-          Nothing matches.{" "}
-          <Link href="/jobs" className={link}>
-            Show all applications
-          </Link>
-        </p>
-      : <ul className="space-y-3">
-          {jobs.map((job) => {
-            const waiting = needsFollowUp(job, now);
-            return (
-              <li key={job.id} className={`${card} p-4`}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <h2 className="truncate font-semibold">
-                      <Link href={`/jobs/${job.id}`} className={link}>
-                        {job.company}
-                      </Link>
-                    </h2>
-                    <p className={`text-sm ${muted}`}>{job.role}</p>
-                  </div>
-                  <StatusBadge status={job.status} />
-                </div>
-
-                <div className={`mt-2 flex flex-wrap gap-x-3 text-sm ${muted}`}>
-                  <span>Applied {formatDate(job.appliedAt)}</span>
-                  {waiting && (
-                    <span className="font-medium text-amber-700 dark:text-amber-400">
-                      No answer in {daysBetween(job.appliedAt, now)} days, time to follow up
-                    </span>
+      : <>
+          <section
+            aria-label="Summary"
+            className="mt-10 grid gap-8 border-y border-rule py-8 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-14">
+            <Funnel stats={stats} />
+            <div className="self-center">
+              {followUps > 0 ?
+                <div className="rounded-lg bg-waiting-soft p-5">
+                  <p className="font-semibold text-waiting">
+                    {followUps === 1 ?
+                      "1 application has"
+                    : `${followUps} applications have`}{" "}
+                    waited more than {followUpAfterDays} days for an answer
+                  </p>
+                  <p className={`mt-1 text-sm ${muted}`}>
+                    A short, friendly email asking about the process often gets things moving.
+                  </p>
+                  {filters.status !== "followup" && (
+                    <Link href={filterHref("followup", "")} className={`mt-3 inline-block text-sm font-semibold ${link}`}>
+                      Show {followUps === 1 ? "it" : "them"}
+                    </Link>
                   )}
                 </div>
+              : <p className={muted}>
+                  Nothing to follow up on. Applications without an answer after {followUpAfterDays} days show
+                  up here.
+                </p>
+              }
+            </div>
+          </section>
 
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3 dark:border-gray-800">
-                  <StatusForm id={job.id} status={job.status} label={`Status for ${job.company}`} />
-                  <form action={deleteJob}>
-                    <input type="hidden" name="id" value={job.id} />
-                    <button type="submit" className={`${buttonDanger} px-3 py-1`} aria-label={`Delete ${job.company}`}>
-                      Delete
-                    </button>
-                  </form>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+          <div className="mt-8 flex flex-col gap-4">
+            <form action="/jobs" role="search" className="flex max-w-xl gap-2">
+              {filters.status && <input type="hidden" name="status" value={filters.status} />}
+              <label className="flex-1">
+                <span className="sr-only">Search company, role or notes</span>
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={filters.search}
+                  placeholder="Search company, role or notes"
+                  className={input}
+                />
+              </label>
+              <button type="submit" className={buttonSecondary}>
+                Search
+              </button>
+            </form>
+
+            <nav aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule [scrollbar-width:none]">
+              {tabs.map((tab) => {
+                const active = filters.status === tab.status;
+                return (
+                  <Link
+                    key={tab.label}
+                    href={filterHref(tab.status, filters.search)}
+                    aria-current={active ? "page" : undefined}
+                    className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap ${focusRing} ${
+                      active ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+                    }`}>
+                    {tab.label} <span className="ml-0.5 text-muted">{tab.count}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {jobs.length === 0 ?
+            <p className={`py-10 ${muted}`}>
+              Nothing matches.{" "}
+              <Link href="/jobs" className={link}>
+                Show all applications
+              </Link>
+            </p>
+          : <ul className="divide-y divide-rule">
+              {jobs.map((job) => {
+                const progress = getProgress(job);
+                const waiting = needsFollowUp(job, now);
+                return (
+                  <li
+                    key={job.id}
+                    className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_11rem_auto] md:items-center">
+                    <div className="min-w-0">
+                      <h2 className="truncate text-[1.0625rem] font-semibold">
+                        <Link href={`/jobs/${job.id}`} className={`rounded-sm hover:text-accent ${focusRing}`}>
+                          {job.company}
+                        </Link>
+                      </h2>
+                      <p className={`truncate ${muted}`}>{job.role}</p>
+                      <p className="mt-1 text-sm">
+                        <span className={muted}>Applied {formatDate(job.appliedAt)}</span>
+                        {waiting && (
+                          <span className="ml-3 font-medium text-waiting">
+                            {daysBetween(job.appliedAt, now)} days without an answer
+                          </span>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5">
+                      <StageTrack progress={progress} />
+                      <ProgressLabel progress={progress} />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <StatusForm id={job.id} status={job.status} label={`Status for ${job.company}`} />
+                      <form action={deleteJob}>
+                        <input type="hidden" name="id" value={job.id} />
+                        <button type="submit" className={button("danger", "sm")} aria-label={`Delete ${job.company}`}>
+                          Delete
+                        </button>
+                      </form>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          }
+        </>
       }
     </>
   );
@@ -200,9 +215,8 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">Applications</h1>
-      <Suspense fallback={<p className={muted}>Loading applications...</p>}>
+    <main className={`${pageWidth} py-10 sm:py-14`}>
+      <Suspense fallback={<p className={muted}>Loading your applications...</p>}>
         <Applications searchParams={searchParams} />
       </Suspense>
     </main>
