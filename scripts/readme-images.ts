@@ -14,6 +14,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
 // Waits for the streamed content, and hides the Next.js dev tools badge
 async function snap(page: Page, waitFor: string, path: string) {
   await page.getByText(waitFor).first().waitFor();
+  await page.waitForLoadState("networkidle");
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.screenshot({ path });
 }
@@ -23,6 +24,9 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
 
   await page.goto(baseUrl);
+  await setTheme(page, "light");
+  await snap(page, "Know where every application stands", "docs/start.png");
+
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.waitForURL("**/jobs");
 
