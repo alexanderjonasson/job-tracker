@@ -45,4 +45,4 @@ export const link = `rounded-sm text-accent underline decoration-accent/30 under
 
 export const errorText = "text-sm font-medium text-rejected";
 
-export const pageWidth = "mx-auto w-full max-w-5xl px-5 sm:px-8";
+export const pageWidth = "mx-auto w-full max-w-6xl px-5 sm:px-8";

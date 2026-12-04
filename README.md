@@ -9,7 +9,7 @@ Keeps track of job applications: company, role, the link to the ad, your notes a
 <img src="docs/start.png" alt="The start page with a demo button and a preview of applications at different stages" width="100%" />
 
 <p>
-  <img src="docs/applications.png" alt="The applications page with the funnel, search, status filters and the list" width="66%" />
+  <img src="docs/applications.png" alt="The applications page: status filters and the funnel in a sidebar, and the applications in a table" width="66%" />
   <img src="docs/mobile-dark.png" alt="The follow-up filter on a phone in dark mode" width="30%" />
 </p>
 <img src="docs/details-dark.png" alt="One application with its notes, status and a timeline of status changes" width="66%" />
