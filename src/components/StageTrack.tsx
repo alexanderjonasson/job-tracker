@@ -25,8 +25,17 @@ export function describeProgress(progress: Progress): string {
 }
 
 // Applied, interview, offer as three stops on a line. Stops that have been
-// reached are filled; a rejection ends the line with a cross.
-export function StageTrack({ progress, size = "sm" }: { progress: Progress; size?: "sm" | "lg" }) {
+// reached are filled; a rejection ends the line with a cross. With drawAfter
+// (milliseconds) the track draws itself, one stop after the other.
+export function StageTrack({
+  progress,
+  size = "sm",
+  drawAfter,
+}: {
+  progress: Progress;
+  size?: "sm" | "lg";
+  drawAfter?: number;
+}) {
   const color = outcomeColor(progress);
   const reachedIndex = stages.indexOf(progress.reached);
   const gap = size === "lg" ? 64 : 22;
@@ -34,6 +43,8 @@ export function StageTrack({ progress, size = "sm" }: { progress: Progress; size
   const width = gap * 2 + r * 2 + 2;
   const height = r * 2 + 2;
   const y = height / 2;
+  const animated = drawAfter !== undefined;
+  const delay = (step: number) => (animated ? { animationDelay: `${drawAfter + step * 130}ms` } : undefined);
 
   return (
     <svg
@@ -42,7 +53,7 @@ export function StageTrack({ progress, size = "sm" }: { progress: Progress; size
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className={`shrink-0 overflow-visible ${textColor[color]}`}>
+      className={`shrink-0 overflow-visible ${textColor[color]} ${animated ? "draw" : ""}`}>
       {stages.map((stage, i) => {
         if (i === 0) return null;
         const reached = i <= reachedIndex;
@@ -54,6 +65,8 @@ export function StageTrack({ progress, size = "sm" }: { progress: Progress; size
             y1={y}
             y2={y}
             strokeWidth={1.5}
+            pathLength={1}
+            style={delay(i - 0.5)}
             className={reached ? "stroke-current" : "stroke-rule-strong"}
           />
         );
@@ -65,7 +78,7 @@ export function StageTrack({ progress, size = "sm" }: { progress: Progress; size
         if (endsHere) {
           const d = r * 0.75;
           return (
-            <g key={stage} className="stroke-current" strokeWidth={1.75} strokeLinecap="round">
+            <g key={stage} style={delay(i)} className="stroke-current" strokeWidth={1.75} strokeLinecap="round">
               <circle cx={cx} cy={y} r={r} className="fill-paper" />
               <path d={`M${cx - d} ${y - d}L${cx + d} ${y + d}M${cx + d} ${y - d}L${cx - d} ${y + d}`} />
             </g>
@@ -78,6 +91,7 @@ export function StageTrack({ progress, size = "sm" }: { progress: Progress; size
             cy={y}
             r={reached ? r : r - 0.75}
             strokeWidth={1.5}
+            style={delay(i)}
             className={reached ? "fill-current stroke-current" : "fill-paper stroke-rule-strong"}
           />
         );

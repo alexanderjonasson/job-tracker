@@ -11,11 +11,13 @@ async function setTheme(page: Page, theme: "light" | "dark") {
   await page.reload();
 }
 
-// Waits for the streamed content, and hides the Next.js dev tools badge
+// Waits for the streamed content and the animations, and hides the Next.js dev tools badge
 async function snap(page: Page, waitFor: string, path: string) {
   await page.getByText(waitFor).first().waitFor();
   await page.waitForLoadState("networkidle");
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+  // Lets the entrance animations finish, so nothing is caught halfway
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
   await page.screenshot({ path });
 }
 

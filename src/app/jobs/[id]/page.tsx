@@ -49,7 +49,7 @@ async function JobDetails({ params }: { params: PageProps<"/jobs/[id]">["params"
         <p className={`mt-2 text-xl ${muted}`}>{job.role}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-3">
-            <StageTrack progress={progress} size="lg" />
+            <StageTrack progress={progress} size="lg" drawAfter={150} />
             <ProgressLabel progress={progress} />
           </div>
           {job.url && (
@@ -91,7 +91,7 @@ async function JobDetails({ params }: { params: PageProps<"/jobs/[id]">["params"
             </h2>
             <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-rule-strong">
               {job.statusChanges.map((change) => (
-                <li key={change.id} className="relative grid grid-cols-[10px_1fr] gap-x-4">
+                <li key={change.id} className="settle relative grid grid-cols-[10px_1fr] gap-x-4">
                   <span aria-hidden="true" className={`mt-1.5 size-2.5 rounded-full ${dotColor[change.status]}`} />
                   <div>
                     <p className="font-medium">{statusLabels[change.status]}</p>
