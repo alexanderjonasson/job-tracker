@@ -1,7 +1,7 @@
 import { JobStatus } from "@/generated/prisma/enums";
 import { updateJobStatus } from "@/app/jobs/actions";
 import { statusLabels } from "@/lib/status";
-import { buttonSecondary } from "@/lib/ui";
+import { button, focusRing } from "@/lib/ui";
 
 export function StatusForm({ id, status, label }: { id: number; status: JobStatus; label: string }) {
   return (
@@ -12,14 +12,14 @@ export function StatusForm({ id, status, label }: { id: number; status: JobStatu
         name="status"
         defaultValue={status}
         aria-label={label}
-        className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-950">
+        className={`rounded-md border border-rule-strong bg-surface px-2 py-1.5 text-sm ${focusRing}`}>
         {Object.values(JobStatus).map((value) => (
           <option key={value} value={value}>
             {statusLabels[value]}
           </option>
         ))}
       </select>
-      <button type="submit" className={`${buttonSecondary} px-3 py-1`}>
+      <button type="submit" className={button("secondary", "sm")}>
         Update
       </button>
     </form>

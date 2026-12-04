@@ -9,7 +9,7 @@ const job = (status: JobStatus, history: JobStatus[] = []) => ({
 
 describe("getStats", () => {
   it("is all zeros without applications", () => {
-    expect(getStats([])).toEqual({ total: 0, responseRate: 0, interviews: 0, offers: 0 });
+    expect(getStats([])).toEqual({ total: 0, answered: 0, responseRate: 0, interviews: 0, offers: 0 });
   });
 
   it("counts an interview that later became a rejection", () => {
@@ -25,7 +25,7 @@ describe("getStats", () => {
       job("REJECTED", ["REJECTED"]),
       job("OFFER", ["INTERVIEW", "OFFER"]),
     ]);
-    expect(stats).toEqual({ total: 4, responseRate: 50, interviews: 1, offers: 1 });
+    expect(stats).toEqual({ total: 4, answered: 2, responseRate: 50, interviews: 1, offers: 1 });
   });
 
   it("rounds the response rate", () => {

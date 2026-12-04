@@ -1,7 +1,7 @@
 // Takes the screenshots in docs/ from a running app with demo data.
 //
-// Usage: npm run seed:demo, start the app with DEMO_MODE=true, then
-//        npm run readme-images
+// Usage: start the app, then npm run readme-images. It signs in with the
+//        demo button, so the example data is always the same.
 import { chromium, type Page } from "@playwright/test";
 
 const baseUrl = process.env.BASE_URL ?? "http://localhost:3000";
@@ -23,11 +23,11 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
 
   await page.goto(baseUrl);
-  await page.getByRole("button", { name: "Try the demo account" }).click();
+  await page.getByRole("button", { name: "Try the demo" }).click();
   await page.waitForURL("**/jobs");
 
   await setTheme(page, "light");
-  await snap(page, "Response rate", "docs/applications.png");
+  await snap(page, "Answered", "docs/applications.png");
 
   await page.getByRole("link", { name: "Oakline Bank" }).click();
   await page.getByRole("heading", { name: "Oakline Bank", level: 1 }).waitFor();
@@ -36,7 +36,7 @@ async function main() {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${baseUrl}/jobs?status=followup`);
-  await snap(page, "time to follow up", "docs/mobile-dark.png");
+  await snap(page, "days without an answer", "docs/mobile-dark.png");
 
   await browser.close();
 }

@@ -12,7 +12,6 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "claim-jobs": "tsx scripts/claim-jobs.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts",
     "readme-images": "tsx scripts/readme-images.ts"
   },
   "dependencies": {

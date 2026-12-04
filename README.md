@@ -16,7 +16,8 @@ Keeps track of job applications: company, role, the link to the ad, your notes a
 - Add, edit and delete applications, with notes for each one
 - A timeline per application of when it was sent, got an interview, an offer or a rejection
 - Search across company, role and notes, and filter by status or by *needs a follow-up*
-- Response rate, interviews and offers, counted from the timeline
+- A funnel of how many were sent, answered, got an interview and got an offer, counted from the timeline
+- A demo button that gives each visitor their own account with example data
 - Light and dark mode, and it works on a phone
 
 Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with Prisma, Better Auth and Tailwind. The whole thing starts with one Docker Compose command.
@@ -31,14 +32,16 @@ Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with P
 
 **A migration that keeps data.** Accounts were added after the app was in use. The migration moves existing applications to a placeholder owner and gives them a timeline from their dates, and `npm run claim-jobs -- you@example.com` moves them to a real account.
 
+**A demo nobody can break for anyone else.** *Try the demo* creates a new account with a random email and password and fills it with eight example applications, so visitors can edit and delete freely. A Vercel cron job deletes demo accounts after 24 hours, and the endpoint only answers with the right `CRON_SECRET`.
+
 **Validation with real messages.** Input is checked in plain functions ([`src/lib/job-input.ts`](src/lib/job-input.ts)) that are unit tested. Links must be http or https, so `javascript:` can never end up in an `href`, and a failed save keeps what you typed.
 
 ## Tests and CI
 
 GitHub Actions runs on every pull request:
 
-- type checks, ESLint and 26 unit tests (validation, follow-up dates, stats, time zones)
-- the whole app built and started with Docker Compose, exactly as below, and then 7 Playwright tests against it: adding, editing and deleting, search and filters, signed-out redirects, closed auth endpoints, and one user trying to read and change another user's application
+- type checks, ESLint and 34 unit tests (validation, follow-up dates, stats, stages, demo data, time zones)
+- the whole app built and started with Docker Compose, exactly as below, and then 8 Playwright tests against it: adding, editing and deleting, search and filters, the demo, signed-out redirects, closed auth endpoints, and one user trying to read and change another user's application
 
 ## Running it
 
@@ -51,7 +54,7 @@ cp .env.example .env      # set a database password and an auth secret
 docker compose up --build
 ```
 
-Open http://localhost:3000 and create an account.
+Open http://localhost:3000 and create an account, or press *Try the demo*.
 
 For development with hot reload, run only the database in Docker:
 
@@ -68,4 +71,4 @@ npx playwright install chromium   # once
 npm run test:e2e                  # end-to-end tests, with the app running
 ```
 
-To run a hosted demo, set `DEMO_MODE=true` and run `npm run seed:demo`. That adds a *Try the demo account* button, and a GitHub Action resets the demo account every night if the `DEMO_DATABASE_URL` secret is set.
+The screenshots above are taken by `npm run readme-images` with the app running. On Vercel, set `CRON_SECRET` so the nightly clean-up of demo accounts can run (see `vercel.json`).
