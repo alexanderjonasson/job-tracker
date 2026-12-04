@@ -1,4 +1,4 @@
-import type { JobStatus } from "@/generated/prisma/client";
+import type { JobStatus } from "@/generated/prisma/enums";
 
 export const statusLabels: Record<JobStatus, string> = {
   APPLIED: "Applied",
