@@ -1,0 +1,38 @@
+# Puts the demo account's applications back every night, whatever visitors
+# did with them during the day. Other accounts are never touched.
+name: Reset demo
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+    steps:
+      - name: Skip if there is no demo database
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "No DEMO_DATABASE_URL secret, nothing to reset."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.check.outputs.skip != 'true'
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run seed:demo

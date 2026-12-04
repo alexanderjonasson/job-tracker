@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   isJobStatus,
+  maxNotesLength,
+  maxSearchLength,
   maxTextLength,
+  parseFilters,
+  parseJobDetails,
   parseJobId,
   parseJobUrl,
-  parseNewJob,
   parseStatusUpdate,
 } from "./job-input";
 
@@ -16,43 +19,57 @@ function form(fields: Record<string, string>): FormData {
   return formData;
 }
 
-describe("parseNewJob", () => {
-  it("trims the text and keeps a valid link", () => {
+describe("parseJobDetails", () => {
+  it("trims the text and keeps a valid link and notes", () => {
     expect(
-      parseNewJob(
+      parseJobDetails(
         form({
           company: "  Acme  ",
           role: " Frontend Developer ",
           url: "https://jobs.example.com/123",
+          notes: " Talked to Anna \n",
         }),
       ),
     ).toEqual({
-      company: "Acme",
-      role: "Frontend Developer",
-      url: "https://jobs.example.com/123",
+      ok: true,
+      value: {
+        company: "Acme",
+        role: "Frontend Developer",
+        url: "https://jobs.example.com/123",
+        notes: "Talked to Anna",
+      },
     });
   });
 
-  it("saves no link when the field is empty", () => {
-    expect(parseNewJob(form({ company: "Acme", role: "Dev", url: "" }))?.url).toBeNull();
+  it("saves empty link and notes as null", () => {
+    const result = parseJobDetails(form({ company: "Acme", role: "Dev", url: "", notes: "  " }));
+    expect(result).toEqual({
+      ok: true,
+      value: { company: "Acme", role: "Dev", url: null, notes: null },
+    });
   });
 
   it("needs both a company and a role", () => {
-    expect(parseNewJob(form({ company: "Acme", role: "   " }))).toBeNull();
-    expect(parseNewJob(form({ company: "", role: "Dev" }))).toBeNull();
-    expect(parseNewJob(new FormData())).toBeNull();
+    expect(parseJobDetails(form({ company: "Acme", role: "   " })).ok).toBe(false);
+    expect(parseJobDetails(form({ company: "", role: "Dev" })).ok).toBe(false);
+    expect(parseJobDetails(new FormData()).ok).toBe(false);
   });
 
   it("stops text that is too long", () => {
     const long = "a".repeat(maxTextLength + 1);
-    expect(parseNewJob(form({ company: long, role: "Dev" }))).toBeNull();
-    expect(parseNewJob(form({ company: "Acme", role: long }))).toBeNull();
+    expect(parseJobDetails(form({ company: long, role: "Dev" })).ok).toBe(false);
+    expect(parseJobDetails(form({ company: "Acme", role: long })).ok).toBe(false);
+    expect(
+      parseJobDetails(form({ company: "Acme", role: "Dev", notes: "a".repeat(maxNotesLength + 1) }))
+        .ok,
+    ).toBe(false);
   });
 
-  it("stops a link that isn't a web address", () => {
-    expect(
-      parseNewJob(form({ company: "Acme", role: "Dev", url: "javascript:alert(1)" })),
-    ).toBeNull();
+  it("explains why a link was stopped", () => {
+    const result = parseJobDetails(
+      form({ company: "Acme", role: "Dev", url: "javascript:alert(1)" }),
+    );
+    expect(result).toEqual({ ok: false, error: expect.stringContaining("http") });
   });
 });
 
@@ -71,15 +88,13 @@ describe("parseJobUrl", () => {
 
 describe("parseJobId", () => {
   it("reads a positive whole number", () => {
-    expect(parseJobId(form({ id: "42" }))).toBe(42);
+    expect(parseJobId("42")).toBe(42);
   });
 
-  it("stops missing, zero, negative and decimal ids", () => {
-    expect(parseJobId(new FormData())).toBeNull();
-    expect(parseJobId(form({ id: "0" }))).toBeNull();
-    expect(parseJobId(form({ id: "-1" }))).toBeNull();
-    expect(parseJobId(form({ id: "1.5" }))).toBeNull();
-    expect(parseJobId(form({ id: "abc" }))).toBeNull();
+  it("stops missing, zero, negative, decimal and odd ids", () => {
+    for (const value of [null, undefined, "", "0", "-1", "1.5", "abc", "1e3", " 7", "99999999999999999999"]) {
+      expect(parseJobId(value)).toBeNull();
+    }
   });
 });
 
@@ -94,6 +109,29 @@ describe("parseStatusUpdate", () => {
   it("stops an unknown status", () => {
     expect(parseStatusUpdate(form({ id: "7", status: "HIRED" }))).toBeNull();
     expect(parseStatusUpdate(form({ id: "7", status: "interview" }))).toBeNull();
+  });
+});
+
+describe("parseFilters", () => {
+  it("reads a status and a search", () => {
+    expect(parseFilters({ status: "OFFER", q: "  acme " })).toEqual({
+      status: "OFFER",
+      search: "acme",
+    });
+    expect(parseFilters({ status: "followup" }).status).toBe("followup");
+  });
+
+  it("ignores unknown statuses, repeated params and missing values", () => {
+    expect(parseFilters({})).toEqual({ status: null, search: "" });
+    expect(parseFilters({ status: "HIRED" }).status).toBeNull();
+    expect(parseFilters({ status: ["OFFER", "APPLIED"], q: ["a", "b"] })).toEqual({
+      status: null,
+      search: "",
+    });
+  });
+
+  it("cuts a very long search", () => {
+    expect(parseFilters({ q: "a".repeat(500) }).search).toHaveLength(maxSearchLength);
   });
 });
 

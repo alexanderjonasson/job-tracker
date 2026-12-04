@@ -8,14 +8,32 @@ datasource db {
 }
 
 model Job {
+  id            Int            @id @default(autoincrement())
+  company       String
+  role          String
+  url           String?
+  status        JobStatus      @default(APPLIED)
+  notes         String?
+  appliedAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  statusChanges StatusChange[]
+
+  @@index([userId, appliedAt])
+}
+
+// One row every time an application gets a new status, including the
+// first "Applied". Lets the app show a timeline and count how many
+// applications ever reached an interview, even if they were rejected later.
+model StatusChange {
   id        Int       @id @default(autoincrement())
-  company   String
-  role      String
-  url       String?
-  status    JobStatus @default(APPLIED)
-  notes     String?
-  appliedAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  status    JobStatus
+  changedAt DateTime  @default(now())
+  jobId     Int
+  job       Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, changedAt])
 }
 
 enum JobStatus {
@@ -23,4 +41,70 @@ enum JobStatus {
   INTERVIEW
   OFFER
   REJECTED
+}
+
+// The tables below are the ones Better Auth needs
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  jobs          Job[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }
