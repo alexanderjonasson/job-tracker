@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/dal";
 import { getProgress } from "@/lib/stages";
 import { DemoButton } from "@/components/DemoButton";
+import { Funnel } from "@/components/Funnel";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { button, link, muted, pageWidth, stagger } from "@/lib/ui";
 
@@ -74,6 +75,72 @@ export default function Home() {
           </ul>
         </figure>
       </div>
+
+      <section aria-labelledby="spreadsheet" className="mt-28">
+        <h2 id="spreadsheet" className="text-3xl font-bold tracking-[-0.02em]">
+          What a spreadsheet won&apos;t do
+        </h2>
+        <div className="mt-10 grid gap-12 md:grid-cols-3 md:gap-0 md:divide-x md:divide-rule">
+          <div className="md:pr-8">
+            <h3 className="font-semibold">Tell you who to chase</h3>
+            <p className={`mt-2 text-sm leading-relaxed ${muted}`}>
+              Anything that has gone two weeks without an answer is flagged, so you know when a
+              follow-up email is due.
+            </p>
+            <ul className="mt-6 space-y-2 text-sm" aria-label="Example of flagged applications">
+              {[
+                ["Fjord Logistics", 18],
+                ["Northwind Media", 15],
+              ].map(([company, days]) => (
+                <li key={company} className="flex justify-between gap-4 rounded-md bg-waiting-soft px-3 py-2">
+                  <span className="font-medium">{company}</span>
+                  <span className="font-medium text-waiting tabular-nums">{days} days quiet</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:px-8">
+            <h3 className="font-semibold">Count what really happened</h3>
+            <p className={`mt-2 text-sm leading-relaxed ${muted}`}>
+              Every status change is kept, so an interview that ended in a rejection still counts as
+              an interview.
+            </p>
+            <div className="mt-6">
+              <Funnel stats={{ total: 24, answered: 11, responseRate: 46, interviews: 5, offers: 1 }} />
+            </div>
+          </div>
+
+          <div className="md:pl-8">
+            <h3 className="font-semibold">Move with you</h3>
+            <p className={`mt-2 text-sm leading-relaxed ${muted}`}>
+              Drag cards along the board as you hear back, or filter the list by status and search
+              your notes.
+            </p>
+            {/* A tiny board, one card halfway to the next column */}
+            <div aria-hidden="true" className="mt-6 grid grid-cols-4 gap-2">
+              {[
+                ["bg-applied", 3],
+                ["bg-interview", 2],
+                ["bg-offer", 1],
+                ["bg-rejected", 2],
+              ].map(([color, count], column) => (
+                <div key={column} className="space-y-1.5 rounded-md bg-rule/50 p-1.5">
+                  <div className={`h-1 w-6 rounded-full ${color}`} />
+                  {Array.from({ length: Number(count) }, (_, i) => (
+                    <div
+                      key={i}
+                      className={`h-6 rounded border border-rule bg-surface ${
+                        column === 1 && i === 0 ? "translate-x-3 rotate-3 shadow-md" : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <footer className={`mt-24 border-t border-rule pt-6 text-sm ${muted}`}>
         Built by Alexander Jonasson.{" "}
