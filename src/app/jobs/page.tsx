@@ -13,6 +13,7 @@ import { getProgress } from "@/lib/stages";
 import { statusLabels } from "@/lib/status";
 import { formatDate } from "@/lib/format";
 import { AddJob } from "@/components/AddJob";
+import { JobBoard } from "@/components/JobBoard";
 import { Funnel } from "@/components/Funnel";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
@@ -21,10 +22,13 @@ import { deleteJob } from "./actions";
 
 export const metadata: Metadata = { title: "Applications" };
 
-function filterHref(status: StatusFilter, search: string) {
+type View = "list" | "board";
+
+function filterHref(status: StatusFilter, search: string, view: View) {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (search) params.set("q", search);
+  if (view === "board") params.set("view", "board");
   const query = params.toString();
   return query ? `/jobs?${query}` : "/jobs";
 }
@@ -51,7 +55,9 @@ function whereFor(userId: string, filters: JobFilters, now: Date): Prisma.JobWhe
 }
 
 async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">["searchParams"] }) {
-  const [user, filters] = await Promise.all([requireUser(), searchParams.then(parseFilters)]);
+  const [user, params] = await Promise.all([requireUser(), searchParams]);
+  const filters = parseFilters(params);
+  const view: View = params.view === "board" ? "board" : "list";
   await connection();
   const now = new Date();
 
@@ -97,7 +103,7 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
             return (
               <Link
                 key={tab.label}
-                href={filterHref(tab.status, filters.search)}
+                href={filterHref(tab.status, filters.search, view)}
                 aria-current={active ? "page" : undefined}
                 className={`flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap ${focusRing} ${
                   active ? "bg-accent-soft font-semibold text-ink" : "text-muted hover:bg-rule/60 hover:text-ink"
@@ -146,22 +152,39 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
               <Funnel stats={stats} />
             </section>
 
-            <form action="/jobs" role="search" className="mt-6 flex max-w-md gap-2">
-              {filters.status && <input type="hidden" name="status" value={filters.status} />}
-              <label className="flex-1">
-                <span className="sr-only">Search company, role or notes</span>
-                <input
-                  type="search"
-                  name="q"
-                  defaultValue={filters.search}
-                  placeholder="Search company, role or notes"
-                  className={`${input} py-1.5 text-sm`}
-                />
-              </label>
-              <button type="submit" className={button("secondary", "sm")}>
-                Search
-              </button>
-            </form>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <form action="/jobs" role="search" className="flex w-full max-w-md gap-2">
+                {filters.status && <input type="hidden" name="status" value={filters.status} />}
+                {view === "board" && <input type="hidden" name="view" value="board" />}
+                <label className="flex-1">
+                  <span className="sr-only">Search company, role or notes</span>
+                  <input
+                    type="search"
+                    name="q"
+                    defaultValue={filters.search}
+                    placeholder="Search company, role or notes"
+                    className={`${input} py-1.5 text-sm`}
+                  />
+                </label>
+                <button type="submit" className={button("secondary", "sm")}>
+                  Search
+                </button>
+              </form>
+
+              <nav aria-label="View" className="flex rounded-md border border-rule-strong p-0.5 text-sm">
+                {(["list", "board"] as const).map((option) => (
+                  <Link
+                    key={option}
+                    href={filterHref(filters.status, filters.search, option)}
+                    aria-current={view === option ? "page" : undefined}
+                    className={`rounded-[5px] px-3 py-1 font-medium capitalize transition-colors ${focusRing} ${
+                      view === option ? "bg-ink text-paper" : "text-muted hover:text-ink"
+                    }`}>
+                    {option}
+                  </Link>
+                ))}
+              </nav>
+            </div>
 
             {jobs.length === 0 ?
               <p className={`py-10 ${muted}`}>
@@ -170,6 +193,17 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
                   Show all applications
                 </Link>
               </p>
+            : view === "board" ?
+              <JobBoard
+                jobs={jobs.map((job) => ({
+                  id: job.id,
+                  company: job.company,
+                  role: job.role,
+                  status: job.status,
+                  applied: formatDate(job.appliedAt),
+                  waitingDays: needsFollowUp(job, now) ? daysBetween(job.appliedAt, now) : null,
+                }))}
+              />
             : <div className="mt-4 md:overflow-x-auto">
                 {/* A table on wide screens; on phones each row becomes a small block */}
                 <table className="w-full text-sm max-md:block md:min-w-[44rem]">

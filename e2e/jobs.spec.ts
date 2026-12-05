@@ -54,6 +54,28 @@ test("search and status filters", async ({ page }) => {
   await expect(page.getByText("Nothing matches.")).toBeVisible();
 });
 
+test("move applications between columns on the board", async ({ page }) => {
+  await signUp(page);
+  await addJob(page, "Acme", "Frontend Developer");
+  await addJob(page, "Globex", "Backend Developer");
+
+  await page.getByRole("link", { name: "Board" }).click();
+  await expect(page).toHaveURL("/jobs?view=board");
+  const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
+
+  // Dragging a card moves it
+  await page.getByRole("listitem").filter({ hasText: "Acme" }).dragTo(column("Interview"));
+  await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
+
+  // The select on a card does the same without a mouse
+  await page.getByRole("combobox", { name: "Status for Globex" }).selectOption("OFFER");
+  await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
+
+  await page.reload();
+  await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
+  await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
+});
+
 test("delete an application", async ({ page }) => {
   await signUp(page);
   await addJob(page, "Acme", "Developer");

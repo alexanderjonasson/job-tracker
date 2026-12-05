@@ -35,6 +35,10 @@ async function main() {
   await setTheme(page, "light");
   await snap(page, "Answered", "docs/applications.png");
 
+  await page.goto(`${baseUrl}/jobs?view=board`);
+  await snap(page, "Granite Software", "docs/board.png");
+  await page.goto(`${baseUrl}/jobs`);
+
   await page.getByRole("link", { name: "Oakline Bank" }).click();
   await page.getByRole("heading", { name: "Oakline Bank", level: 1 }).waitFor();
   await setTheme(page, "dark");

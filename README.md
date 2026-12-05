@@ -12,6 +12,8 @@ Keeps track of job applications: company, role, the link to the ad, your notes a
   <img src="docs/applications.png" alt="The applications page: status filters and the funnel in a sidebar, and the applications in a table" width="66%" />
   <img src="docs/mobile-dark.png" alt="The follow-up filter on a phone in dark mode" width="30%" />
 </p>
+<img src="docs/board.png" alt="The board view: one column per status, with cards that can be dragged to a new column" width="66%" />
+
 <img src="docs/details-dark.png" alt="One application with its notes, status and a timeline of status changes" width="66%" />
 
 ## What it does
@@ -19,6 +21,7 @@ Keeps track of job applications: company, role, the link to the ad, your notes a
 - Accounts, with every application belonging to its user
 - Add, edit and delete applications, with notes for each one
 - A timeline per application of when it was sent, got an interview, an offer or a rejection
+- A list view and a board view, where cards can be dragged from one status column to the next
 - Search across company, role and notes, and filter by status or by *needs a follow-up*
 - A funnel of how many were sent, answered, got an interview and got an offer, counted from the timeline
 - A demo button that gives each visitor their own account with example data
@@ -33,6 +36,8 @@ Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with P
 **Stats from history, not current status.** An application that got an interview and then a rejection is shown as *Rejected*, but it still counts as an interview. That's why status changes are stored as their own rows (`StatusChange`) instead of only overwriting the status.
 
 **Filters live in the URL.** `/jobs?status=followup&q=react` is a plain GET form with no client-side state, so filters work without JavaScript, survive a reload and can be bookmarked.
+
+**Drag and drop with a fallback.** The board uses the browser's own drag and drop with `useOptimistic`, so a card moves at once while the Server Action saves it, and the page settles on what the server returns. Dragging needs a mouse, so every card also has the status select, which works with a keyboard, a screen reader and on a phone. An end-to-end test covers both.
 
 **A migration that keeps data.** Accounts were added after the app was in use. The migration moves existing applications to a placeholder owner and gives them a timeline from their dates, and `npm run claim-jobs -- you@example.com` moves them to a real account.
 
