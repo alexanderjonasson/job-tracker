@@ -50,7 +50,7 @@ Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with P
 GitHub Actions runs on every pull request:
 
 - type checks, ESLint and 34 unit tests (validation, follow-up dates, stats, stages, demo data, time zones)
-- the whole app built and started with Docker Compose, exactly as below, and then 8 Playwright tests against it: adding, editing and deleting, search and filters, the demo, signed-out redirects, closed auth endpoints, and one user trying to read and change another user's application
+- the whole app built and started with Docker Compose, exactly as below, and then 13 Playwright tests against it: adding, editing and deleting, search and filters, the board, the demo, signed-out redirects, closed auth endpoints, one user trying to read and change another user's application, and axe-core accessibility checks of the start page, sign in, the list and the board in both themes
 
 ## Running it
 
@@ -77,7 +77,7 @@ npm run dev
 ```bash
 npm test                          # unit tests
 npx playwright install chromium   # once
-npm run test:e2e                  # end-to-end tests, with the app running
+npm run test:e2e                  # end-to-end and accessibility tests, with the app running
 ```
 
 The screenshots above are taken by `npm run readme-images` with the app running. The live demo runs on Vercel with a Neon Postgres database, and migrations run as part of the build. On Vercel, set `CRON_SECRET` so the nightly clean-up of demo accounts can run (see `vercel.json`).

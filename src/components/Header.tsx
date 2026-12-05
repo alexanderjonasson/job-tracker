@@ -24,12 +24,12 @@ export async function Header() {
   return (
     <>
       {isDemo && (
-        <p className="bg-accent-soft px-5 py-2 text-center text-sm">
+        <aside aria-label="Demo account" className="bg-accent-soft px-5 py-2 text-center text-sm">
           You&apos;re in a demo account with example data. It&apos;s deleted after 24 hours.{" "}
           <Link href="/sign-up" className={link}>
             Create your own account
           </Link>
-        </p>
+        </aside>
       )}
       <header className="border-b border-rule">
         <div className={`${pageWidth} flex h-16 items-center justify-between gap-4`}>
