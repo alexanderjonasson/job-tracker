@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
 import { randomBytes, randomUUID } from "node:crypto";
-import { demoEmail, demoJobs } from "@/lib/demo";
+import { demoEmail, demoEmailRefused, demoJobs, isDemoEmail } from "@/lib/demo";
 import { prisma } from "@/lib/prisma";
 
 export type AuthFormState = { error: string; name?: string; email?: string } | null;
@@ -17,6 +17,7 @@ export async function signUp(
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  if (isDemoEmail(email)) return { error: demoEmailRefused, name, email };
 
   try {
     await auth.api.signUpEmail({
