@@ -17,12 +17,35 @@ test("add an application, write notes and move it to interview", async ({ page }
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByText("Interview")).toBeVisible();
   await expect(timeline.getByText("Applied")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("INTERVIEW");
 
   await page.reload();
   await expect(page.getByRole("textbox", { name: /Notes/ })).toHaveValue("Recruiter is called Anna");
 
   await page.getByRole("link", { name: "All applications" }).click();
   await expect(page.getByRole("definition").filter({ hasText: "100%" })).toBeVisible();
+});
+
+test("arrow keys browse the statuses and only the chosen one is saved", async ({ page }) => {
+  await signUp(page);
+  await addJob(page, "Acme", "Developer");
+  await page.getByRole("link", { name: "Acme" }).click();
+
+  const status = page.getByRole("combobox", { name: "Status" });
+  await status.focus();
+  await status.press("ArrowDown");
+  await status.press("ArrowDown");
+  await expect(status).toBeFocused();
+  await status.press("Enter");
+  await expect(status).toBeFocused();
+
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await expect(timeline.getByText("Offer")).toBeVisible();
+  // React resets uncontrolled fields after an action; the select must keep the new status
+  await expect(status).toHaveValue("OFFER");
+  await page.reload();
+  await expect(timeline.getByRole("listitem")).toHaveCount(2);
+  await expect(timeline.getByText("Interview")).toHaveCount(0);
 });
 
 test("a bad link is explained and what was typed is kept", async ({ page }) => {
