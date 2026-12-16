@@ -25,6 +25,26 @@ test("add an application, write notes and move it to interview", async ({ page }
   await expect(page.getByRole("definition").filter({ hasText: "100%" })).toBeVisible();
 });
 
+test("arrow keys browse the statuses and only the chosen one is saved", async ({ page }) => {
+  await signUp(page);
+  await addJob(page, "Acme", "Developer");
+  await page.getByRole("link", { name: "Acme" }).click();
+
+  const status = page.getByRole("combobox", { name: "Status" });
+  await status.focus();
+  await status.press("ArrowDown");
+  await status.press("ArrowDown");
+  await expect(status).toBeFocused();
+  await status.press("Enter");
+  await expect(status).toBeFocused();
+
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await expect(timeline.getByText("Offer")).toBeVisible();
+  await page.reload();
+  await expect(timeline.getByRole("listitem")).toHaveCount(2);
+  await expect(timeline.getByText("Interview")).toHaveCount(0);
+});
+
 test("a bad link is explained and what was typed is kept", async ({ page }) => {
   await signUp(page);
   // With no applications yet the form is already open

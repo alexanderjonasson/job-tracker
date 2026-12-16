@@ -1,17 +1,17 @@
 "use client";
 
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { JobStatus } from "@/generated/prisma/enums";
 import { updateJobStatus } from "@/app/jobs/actions";
 import { statusLabels } from "@/lib/status";
 import { button, focusRing } from "@/lib/ui";
 
-// Saves as soon as a new status is picked. Without JavaScript the select
+// Saves as soon as a new status is picked with the mouse or touch. Without JavaScript the select
 // can't submit itself, so the Update button is shown instead.
 export function StatusForm({ id, status, label }: { id: number; status: JobStatus; label: string }) {
   return (
-    // key: a new status from the server rebuilds the select with it
-    <form key={status} action={updateJobStatus} className="flex gap-2">
+    <form action={updateJobStatus} className="flex gap-2">
       <input type="hidden" name="id" value={id} />
       <StatusSelect status={status} label={label} />
       <noscript>
@@ -23,16 +23,46 @@ export function StatusForm({ id, status, label }: { id: number; status: JobStatu
   );
 }
 
+// Keys that move a closed select to another option without opening it
+const browsingKey = (key: string) => key.length === 1 || /^(Arrow|Home|End|Page)/.test(key);
+
 function StatusSelect({ status, label }: { status: JobStatus; label: string }) {
   const { pending } = useFormStatus();
+  const ref = useRef<HTMLSelectElement>(null);
+  // Arrow keys step through the options one by one, and saving each step would
+  // add statuses to the timeline that never happened. A keyboard choice is
+  // saved on Enter or when focus leaves the select.
+  const browsing = useRef(false);
+
+  // A new status from the server, without rebuilding the select and losing focus
+  useEffect(() => {
+    if (ref.current) ref.current.value = status;
+  }, [status]);
+
+  function save(select: HTMLSelectElement) {
+    browsing.current = false;
+    if (select.value !== status) select.form?.requestSubmit();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLSelectElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      save(event.currentTarget);
+    } else if (browsingKey(event.key)) {
+      browsing.current = true;
+    }
+  }
 
   return (
     <select
+      ref={ref}
       name="status"
       defaultValue={status}
       aria-label={label}
       aria-busy={pending}
-      onChange={(event) => event.currentTarget.form?.requestSubmit()}
+      onKeyDown={onKeyDown}
+      onChange={(event) => !browsing.current && save(event.currentTarget)}
+      onBlur={(event) => browsing.current && save(event.currentTarget)}
       className={`rounded-md border border-rule-strong bg-surface px-2 py-1.5 text-sm transition-opacity hover:border-ink ${
         pending ? "cursor-progress opacity-60" : ""
       } ${focusRing}`}>
