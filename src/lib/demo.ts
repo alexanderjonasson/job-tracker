@@ -7,12 +7,15 @@ import type { JobStatus } from "@/generated/prisma/enums";
 export const DEMO_EMAIL_DOMAIN = "demo.example.com";
 export const DEMO_LIFETIME_HOURS = 24;
 
+export const demoEmailRefused = "That address is kept for demo accounts. Use your own email.";
+
 export function demoEmail(id: string): string {
   return `demo-${id}@${DEMO_EMAIL_DOMAIN}`;
 }
 
+// Better Auth stores emails in lower case, so a sign-up in any case lands here
 export function isDemoEmail(email: string): boolean {
-  return email.endsWith(`@${DEMO_EMAIL_DOMAIN}`);
+  return email.toLowerCase().endsWith(`@${DEMO_EMAIL_DOMAIN}`);
 }
 
 export function demoExpiryCutoff(now: Date): Date {

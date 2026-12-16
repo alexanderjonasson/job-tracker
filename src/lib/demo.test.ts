@@ -9,6 +9,7 @@ describe("demo accounts", () => {
     expect(isDemoEmail(demoEmail("abc"))).toBe(true);
     expect(isDemoEmail("someone@example.com")).toBe(false);
     expect(isDemoEmail("demo-abc@demo.example.com.evil.com")).toBe(false);
+    expect(isDemoEmail("Someone@DEMO.example.com")).toBe(true);
   });
 
   it("expires accounts after 24 hours", () => {

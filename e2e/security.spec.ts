@@ -39,3 +39,21 @@ test("auth endpoints the app doesn't use are closed", async ({ request }) => {
     expect(response.status(), path).toBe(404);
   }
 });
+
+// The nightly clean-up deletes every account on the demo domain, so a real
+// account there would vanish after a day. Only "Try the demo" makes them.
+test("nobody can sign up with a demo address", async ({ page, request }) => {
+  const email = `Me-${crypto.randomUUID()}@Demo.Example.com`;
+  const response = await request.post("/api/auth/sign-up/email", {
+    data: { name: "Me", email, password: "a-long-password" },
+  });
+  expect(response.status()).toBe(400);
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Name").fill("Me");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("a-long-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("That address is kept for demo accounts")).toBeVisible();
+  await expect(page).toHaveURL("/sign-up");
+});
