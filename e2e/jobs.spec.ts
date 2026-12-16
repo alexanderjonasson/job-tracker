@@ -76,10 +76,33 @@ test("move applications between columns on the board", async ({ page }) => {
   await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
 });
 
-test("delete an application", async ({ page }) => {
+test("delete an application after confirming", async ({ page }) => {
   await signUp(page);
   await addJob(page, "Acme", "Developer");
+
+  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "Delete Acme" }).click();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Acme" })).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete Acme" }).click();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+});
+
+test("delete from the details page after confirming", async ({ page }) => {
+  await signUp(page);
+  await addJob(page, "Acme", "Developer");
+  await page.getByRole("link", { name: "Acme" }).click();
+
+  let question = "";
+  page.once("dialog", (dialog) => {
+    question = dialog.message();
+    return dialog.accept();
+  });
+  await page.getByRole("button", { name: "Delete application" }).click();
+  await expect(page).toHaveURL("/jobs");
+  expect(question).toContain("Acme");
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
 });
 
@@ -91,6 +114,7 @@ test("the demo opens a fresh account with example data", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Northwind Systems" })).toBeVisible();
 
   // Each visitor gets an account of their own, so changes here touch no one else
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete Northwind Systems" }).click();
   await expect(page.getByRole("link", { name: "Northwind Systems" })).toHaveCount(0);
 });

@@ -10,6 +10,7 @@ import { daysBetween, needsFollowUp } from "@/lib/follow-up";
 import { getProgress } from "@/lib/stages";
 import { statusLabels } from "@/lib/status";
 import { formatDate } from "@/lib/format";
+import { DeleteJobButton } from "@/components/DeleteJobButton";
 import { JobForm } from "@/components/JobForm";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
@@ -105,9 +106,9 @@ async function JobDetails({ params }: { params: PageProps<"/jobs/[id]">["params"
           <form action={deleteJob} className="border-t border-rule pt-6">
             <input type="hidden" name="id" value={job.id} />
             <input type="hidden" name="from" value="details" />
-            <button type="submit" className={`${buttonDanger} -ml-2.5`}>
+            <DeleteJobButton company={job.company} className={`${buttonDanger} -ml-2.5`}>
               Delete application
-            </button>
+            </DeleteJobButton>
           </form>
         </aside>
       </div>

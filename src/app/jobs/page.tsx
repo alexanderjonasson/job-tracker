@@ -13,6 +13,7 @@ import { getProgress } from "@/lib/stages";
 import { statusLabels } from "@/lib/status";
 import { formatDate } from "@/lib/format";
 import { AddJob } from "@/components/AddJob";
+import { DeleteJobButton } from "@/components/DeleteJobButton";
 import { JobBoard } from "@/components/JobBoard";
 import { Funnel } from "@/components/Funnel";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
@@ -266,12 +267,12 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
                           <td className="py-3 pl-2 text-right max-md:p-0">
                             <form action={deleteJob}>
                               <input type="hidden" name="id" value={job.id} />
-                              <button
-                                type="submit"
+                              <DeleteJobButton
+                                company={job.company}
                                 className={button("danger", "sm")}
                                 aria-label={`Delete ${job.company}`}>
                                 Delete
-                              </button>
+                              </DeleteJobButton>
                             </form>
                           </td>
                         </tr>
