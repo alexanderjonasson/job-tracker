@@ -17,6 +17,7 @@ test("add an application, write notes and move it to interview", async ({ page }
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByText("Interview")).toBeVisible();
   await expect(timeline.getByText("Applied")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("INTERVIEW");
 
   await page.reload();
   await expect(page.getByRole("textbox", { name: /Notes/ })).toHaveValue("Recruiter is called Anna");
@@ -40,6 +41,8 @@ test("arrow keys browse the statuses and only the chosen one is saved", async ({
 
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByText("Offer")).toBeVisible();
+  // React resets uncontrolled fields after an action; the select must keep the new status
+  await expect(status).toHaveValue("OFFER");
   await page.reload();
   await expect(timeline.getByRole("listitem")).toHaveCount(2);
   await expect(timeline.getByText("Interview")).toHaveCount(0);
