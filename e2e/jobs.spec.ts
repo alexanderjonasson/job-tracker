@@ -94,6 +94,15 @@ test("move applications between columns on the board", async ({ page }) => {
   await page.getByRole("combobox", { name: "Status for Globex" }).selectOption("OFFER");
   await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
 
+  // From the keyboard, focus follows the card into its new column
+  const acme = page.getByRole("combobox", { name: "Status for Acme" });
+  await acme.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(column("Offer").getByRole("link", { name: "Acme" })).toBeVisible();
+  await expect(acme).toBeFocused();
+  await page.getByRole("combobox", { name: "Status for Acme" }).selectOption("INTERVIEW");
+
   await page.reload();
   await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
   await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
