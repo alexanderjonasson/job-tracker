@@ -206,8 +206,9 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/jobs">
                 }))}
               />
             : <div className="mt-4 md:overflow-x-auto">
-                {/* A table on wide screens; on phones each row becomes a small block */}
-                <table className="w-full text-sm max-md:block md:min-w-[44rem]">
+                {/* A table on wide screens; on phones each row becomes a small block.
+                    40rem fits beside the sidebar at 1024 px without hiding Delete. */}
+                <table className="w-full text-sm max-md:block md:min-w-[40rem]">
                   <caption className="sr-only">
                     {jobs.length} {jobs.length === 1 ? "application" : "applications"}
                   </caption>
