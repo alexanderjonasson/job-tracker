@@ -141,3 +141,14 @@ test("the demo opens a fresh account with example data", async ({ page }) => {
   await page.getByRole("button", { name: "Delete Northwind Systems" }).click();
   await expect(page.getByRole("link", { name: "Northwind Systems" })).toHaveCount(0);
 });
+
+test("the list fits beside the sidebar on a small laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await signUp(page);
+  await addJob(page, "Northwind Systems", "Junior Full-stack Developer");
+
+  const table = page.getByRole("table");
+  const fits = await table.evaluate((t) => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth);
+  expect(fits).toBe(true);
+  await expect(page.getByRole("button", { name: "Delete Northwind Systems" })).toBeInViewport({ ratio: 1 });
+});
