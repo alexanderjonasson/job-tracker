@@ -151,17 +151,12 @@ body {
   animation: nudge 1.4s ease-in-out 1.2s 3;
 }
 
-/* A card that changes status flies to its new column (View Transitions API).
-   The rest of the page swaps without a crossfade. */
-[data-card] {
-  view-transition-class: card;
-}
-
-[data-card="flying"] {
-  view-transition-class: card flying;
-}
-
-::view-transition-group(*.card) {
+/* A card that changes status flies to its new column, and the cards behind
+   it close the gap (React's <ViewTransition>, see the boards). The moving
+   card is drawn above the ones it passes. The rest of the page swaps without
+   a crossfade. */
+::view-transition-group(*.card),
+::view-transition-group(*.flying) {
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

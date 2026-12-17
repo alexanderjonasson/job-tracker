@@ -1,7 +1,14 @@
 "use client";
 
-import { type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { JobStatus } from "@/generated/prisma/enums";
 import { demoApplications } from "@/lib/demo";
 import { followUpAfterDays } from "@/lib/follow-up";
@@ -37,7 +44,7 @@ const columnColor: Record<JobStatus, string> = {
   REJECTED: "bg-rejected",
 };
 
-// A view transition name per card, so the browser can fly it to its new column
+// A view transition name per card, so React can fly it to its new column
 const cardName = (company: string) => `card-${company.replace(/\W/g, "")}`;
 
 const isWaiting = (job: SandboxJob) => job.status === "APPLIED" && job.daysAgo >= followUpAfterDays;
@@ -46,41 +53,34 @@ export function SandboxBoard() {
   const [jobs, setJobs] = useState(startingJobs);
   // Cards that have moved skip the opening animation when they remount
   const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
-  // The card in flight is drawn above the cards it passes
-  const [flying, setFlying] = useState<string | null>(null);
+  // A keyboard move hands focus to the card in its new column
+  const [focusCard, setFocusCard] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<JobStatus | null>(null);
   const stats = getStats(jobs);
 
+  useEffect(() => {
+    if (focusCard) document.getElementById(`${cardName(focusCard)}-status`)?.focus();
+  }, [focusCard, jobs]);
+
   function move(company: string, status: JobStatus, refocus: boolean) {
     const job = jobs.find((j) => j.company === company);
     if (!job || job.status === status) return;
 
-    const update = () =>
-      flushSync(() => {
-        setJobs((current) =>
-          current.map((j) =>
-            j.company === company ? { ...j, status, statusChanges: [...j.statusChanges, { status }] } : j,
-          ),
-        );
-        setMoved((current) => new Set(current).add(company));
-        setFlying(company);
-        setAnnouncement(`${company} moved to ${statusLabels[status]}.`);
-      });
-
-    // The card is a new element in its new column, so a keyboard user's focus
-    // follows it there
-    const done = () => refocus && document.getElementById(`${cardName(company)}-status`)?.focus();
-
-    // The browser animates from the old layout to the new one. Without the
-    // View Transitions API the card simply appears in its new column.
-    if (document.startViewTransition) {
-      document.startViewTransition(update).updateCallbackDone.then(done);
-    } else {
-      update();
-      done();
-    }
+    // A Transition, so React animates the card from its old column to its new
+    // one with the View Transitions API. Without the API it simply appears there.
+    startTransition(() => {
+      setJobs((current) =>
+        current.map((j) =>
+          j.company === company ? { ...j, status, statusChanges: [...j.statusChanges, { status }] } : j,
+        ),
+      );
+      setMoved((current) => new Set(current).add(company));
+      setAnnouncement(`${company} moved to ${statusLabels[status]}.`);
+      // The card is a new element in its new column, so focus follows it there
+      setFocusCard(refocus ? company : null);
+    });
   }
 
   function drop(event: DragEvent, status: JobStatus) {
@@ -135,42 +135,41 @@ export function SandboxBoard() {
                 </h2>
                 <ul className="flex flex-1 flex-col gap-2">
                   {cards.map((job) => (
-                    <li
-                      key={job.company}
-                      data-card={flying === job.company ? "flying" : ""}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", job.company);
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragging(job.company);
-                      }}
-                      onDragEnd={() => setDragging(null)}
-                      // Dealt onto the board in the demo's order, column by column
-                      style={{
-                        ...stagger(4 + startingJobs.findIndex((j) => j.company === job.company)),
-                        viewTransitionName: cardName(job.company),
-                      }}
-                      className={`${moved.has(job.company) ? "" : "deal"} cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] transition-[opacity,border-color] duration-150 hover:border-rule-strong active:cursor-grabbing ${
-                        dragging === job.company ? "opacity-40" : ""
-                      }`}>
-                      <p className="truncate font-semibold">{job.company}</p>
-                      <p className={`truncate text-sm ${muted}`}>{job.role}</p>
-                      <p className="mt-2 text-xs tabular-nums">
-                        <span className={muted}>Applied {job.daysAgo} days ago</span>
-                        {isWaiting(job) && (
-                          <span className="mt-0.5 flex items-center gap-1.5 font-medium text-waiting">
-                            <span aria-hidden="true" className="nudge size-1.5 rounded-full bg-waiting" />
-                            Time to follow up
-                          </span>
-                        )}
-                      </p>
-                      <SandboxStatus
-                        id={`${cardName(job.company)}-status`}
-                        status={job.status}
-                        label={`Status for ${job.company}`}
-                        onPick={(status, byKeyboard) => move(job.company, status, byKeyboard)}
-                      />
-                    </li>
+                    // The moved card gets the "flying" class, the cards that
+                    // close the gap behind it "card" (see globals.css)
+                    <ViewTransition key={job.company} name={cardName(job.company)} share="flying" default="card">
+                      <li
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", job.company);
+                          event.dataTransfer.effectAllowed = "move";
+                          setDragging(job.company);
+                        }}
+                        onDragEnd={() => setDragging(null)}
+                        // Dealt onto the board in the demo's order, column by column
+                        style={stagger(4 + startingJobs.findIndex((j) => j.company === job.company))}
+                        className={`${moved.has(job.company) ? "" : "deal"} cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] transition-[opacity,border-color] duration-150 hover:border-rule-strong active:cursor-grabbing ${
+                          dragging === job.company ? "opacity-40" : ""
+                        }`}>
+                        <p className="truncate font-semibold">{job.company}</p>
+                        <p className={`truncate text-sm ${muted}`}>{job.role}</p>
+                        <p className="mt-2 text-xs tabular-nums">
+                          <span className={muted}>Applied {job.daysAgo} days ago</span>
+                          {isWaiting(job) && (
+                            <span className="mt-0.5 flex items-center gap-1.5 font-medium text-waiting">
+                              <span aria-hidden="true" className="nudge size-1.5 rounded-full bg-waiting" />
+                              Time to follow up
+                            </span>
+                          )}
+                        </p>
+                        <SandboxStatus
+                          id={`${cardName(job.company)}-status`}
+                          status={job.status}
+                          label={`Status for ${job.company}`}
+                          onPick={(status, byKeyboard) => move(job.company, status, byKeyboard)}
+                        />
+                      </li>
+                    </ViewTransition>
                   ))}
                   {cards.length === 0 && (
                     <li
