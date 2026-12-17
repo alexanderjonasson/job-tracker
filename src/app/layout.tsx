@@ -9,9 +9,21 @@ const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
 });
 
+// The site's own address: BETTER_AUTH_URL, or the production domain on Vercel
+const siteUrl =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ?
+    `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  title: { default: "Job Tracker", template: "%s – Job Tracker" },
-  description: "Know where every job application stands, and which ones need a follow-up",
+  // Absolute links for the share image. Without this, Next guesses the
+  // address and the build and the server can disagree.
+  metadataBase: new URL(siteUrl),
+  title: { default: "Job Tracker – know where every application stands", template: "%s – Job Tracker" },
+  description: "Know where every job application stands, and which ones need a follow-up.",
+  // Large preview when shared; the image itself is app/opengraph-image.tsx
+  twitter: { card: "summary_large_image" },
 };
 
 // Runs before the first paint, so dark mode never flashes light
