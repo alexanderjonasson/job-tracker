@@ -125,7 +125,56 @@ body {
   animation: pop 240ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
+/* The start page's board deals its cards in, one after another, the way a
+   hand of cards lands on a table: a short drop with a slight turn. */
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-2deg);
+  }
+}
+
+.deal {
+  animation: deal 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* The dot on an application that needs a follow-up pings a few times, then
+   stays still so it doesn't nag */
+@keyframes nudge {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--waiting) 25%, transparent);
+  }
+}
+
+.nudge {
+  animation: nudge 1.4s ease-in-out 1.2s 3;
+}
+
+/* A card that changes status flies to its new column, and the cards behind
+   it close the gap (React's <ViewTransition>, see the boards). The moving
+   card is drawn above the ones it passes. The rest of the page swaps without
+   a crossfade. */
+::view-transition-group(*.card),
+::view-transition-group(*.flying) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-group(*.flying) {
+  z-index: 1;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
