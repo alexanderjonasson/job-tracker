@@ -5,12 +5,12 @@
 /* One accent (pine) for actions, and one muted colour per stage of an
    application. Everything else is ink on paper. */
 :root {
-  --paper: #fbfbf9;
+  --paper: #f2f5f8;
   --surface: #ffffff;
-  --ink: #1f2430;
-  --muted: #5b6270;
-  --rule: #e3e5e8;
-  --rule-strong: #c9cdd3;
+  --ink: #18212d;
+  --muted: #526073;
+  --rule: #dbe2ea;
+  --rule-strong: #b8c3d0;
   --accent: #1f5e4b;
   --accent-hover: #174a3b;
   --on-accent: #ffffff;
@@ -25,12 +25,12 @@
 }
 
 .dark {
-  --paper: #15181d;
-  --surface: #1b1f26;
-  --ink: #e6e8eb;
-  --muted: #9aa1ac;
-  --rule: #2a2f38;
-  --rule-strong: #3a404b;
+  --paper: #0a1220;
+  --surface: #101b2c;
+  --ink: #e2e9f3;
+  --muted: #94a4ba;
+  --rule: #1e2c40;
+  --rule-strong: #31435d;
   --accent: #7cc7a8;
   --accent-hover: #95d4ba;
   --on-accent: #0f2a21;
@@ -62,7 +62,7 @@
   --color-rejected-soft: var(--rejected-soft);
   --color-waiting: var(--waiting);
   --color-waiting-soft: var(--waiting-soft);
-  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
@@ -168,6 +168,66 @@ body {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+}
+
+/* The logo's last stop fills in when it is pointed at: the road is travelled */
+.mark .mark-end {
+  fill: transparent;
+  transition: fill 250ms ease;
+}
+.logo:hover .mark .mark-end {
+  fill: var(--accent);
+}
+
+/* Rail links: an accent bar grows beside the link on hover */
+.rail-link::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rail-link:hover::before {
+  transform: scaleY(1);
+}
+
+/* A card lifts off the board under the pointer, as if picked up */
+.board-card {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+/* The light that follows the mouse over the board (SandboxBoard sets --mx/--my) */
+.board-card {
+  background-image: radial-gradient(
+    16rem circle at var(--mx, -100vw) var(--my, -100vh),
+    color-mix(in oklab, var(--accent) 24%, transparent),
+    transparent 70%
+  );
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.board-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
