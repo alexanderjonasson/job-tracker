@@ -9,15 +9,16 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const [regular, bold] = await Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/SchibstedGrotesk-Regular-latin.woff")),
-  readFile(join(process.cwd(), "assets/fonts/SchibstedGrotesk-Bold-latin.woff")),
+  readFile(join(process.cwd(), "assets/fonts/IBMPlexSans-400-latin.woff")),
+  readFile(join(process.cwd(), "assets/fonts/IBMPlexSans-700-latin.woff")),
 ]);
 
 // The light theme colours from globals.css; the image can't read CSS variables
-const paper = "#fbfbf9";
-const ink = "#1f2430";
-const muted = "#5b6270";
-const rule = "#e3e5e8";
+const paper = "#f2f5f8";
+const ink = "#18212d";
+const muted = "#526073";
+const rule = "#dbe2ea";
+const ruleStrong = "#b8c3d0";
 const accent = "#1f5e4b";
 const colours = { applied: "#5f6d82", interview: "#9a6512", offer: "#1f5e4b" };
 const waiting = "#8a5a0b";
@@ -31,7 +32,7 @@ const rows = [
 
 export default function OpenGraphImage() {
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", background: paper, color: ink, fontFamily: "Schibsted Grotesk", padding: "0 72px", alignItems: "center", gap: 64 }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", background: paper, color: ink, fontFamily: "IBM Plex Sans", padding: "0 72px", alignItems: "center", gap: 64 }}>
       <div style={{ display: "flex", flexDirection: "column", width: 420 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30, fontWeight: 700 }}>
           <svg width="56" height="24" viewBox="0 0 28 12">
@@ -63,7 +64,7 @@ export default function OpenGraphImage() {
                 {[1, 2, 3].map((n) => (
                   <div key={n} style={{ display: "flex", alignItems: "center" }}>
                     {n > 1 && <div style={{ width: 22, height: 2, background: n <= row.reached ? row.colour : rule }} />}
-                    <div style={{ width: 14, height: 14, borderRadius: 7, background: n <= row.reached ? row.colour : "#fff", border: `2px solid ${n <= row.reached ? row.colour : "#c9cdd3"}` }} />
+                    <div style={{ width: 14, height: 14, borderRadius: 7, background: n <= row.reached ? row.colour : "#fff", border: `2px solid ${n <= row.reached ? row.colour : ruleStrong}` }} />
                   </div>
                 ))}
               </div>
@@ -76,8 +77,8 @@ export default function OpenGraphImage() {
     {
       ...size,
       fonts: [
-        { name: "Schibsted Grotesk", data: regular, style: "normal", weight: 400 },
-        { name: "Schibsted Grotesk", data: bold, style: "normal", weight: 700 },
+        { name: "IBM Plex Sans", data: regular, style: "normal", weight: 400 },
+        { name: "IBM Plex Sans", data: bold, style: "normal", weight: 700 },
       ],
     },
   );
