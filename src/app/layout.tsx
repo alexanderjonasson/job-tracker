@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 import { Header } from "@/components/Header";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({
-  variable: "--font-schibsted",
+// A plain, technical face with even figures: this is a tool, not a brochure
+const plex = IBM_Plex_Sans({
+  variable: "--font-plex",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
 });
 
@@ -39,20 +41,20 @@ try {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${schibsted.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${plex.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col xl:flex-row">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-on-accent">
           Skip to content
         </a>
-        <Suspense fallback={<div className="h-16 border-b border-rule" />}>
+        <Suspense fallback={<div className="h-16 border-b border-rule xl:h-dvh xl:w-60 xl:border-r xl:border-b-0" />}>
           <Header />
         </Suspense>
-        <div id="main" className="flex flex-1 flex-col">
+        <div id="main" className="flex min-w-0 flex-1 flex-col">
           {children}
         </div>
       </body>

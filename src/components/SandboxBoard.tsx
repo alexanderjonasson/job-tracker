@@ -49,7 +49,8 @@ const cardName = (company: string) => `card-${company.replace(/\W/g, "")}`;
 
 const isWaiting = (job: SandboxJob) => job.status === "APPLIED" && job.daysAgo >= followUpAfterDays;
 
-export function SandboxBoard() {
+// children: the page's heading, set on one line with the numbers
+export function SandboxBoard({ children }: { children?: React.ReactNode }) {
   const [jobs, setJobs] = useState(startingJobs);
   // Cards that have moved skip the opening animation when they remount
   const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
@@ -91,19 +92,33 @@ export function SandboxBoard() {
 
   return (
     <>
-      <dl aria-label="Your numbers so far" className="flex flex-wrap gap-x-8 gap-y-3">
-        <Stat label="Sent" value={stats.total} />
-        <Stat label="Answered" value={stats.answered} note={`${stats.responseRate}%`} />
-        <Stat label="Interviews" value={stats.interviews} color="text-interview" />
-        <Stat label="Offers" value={stats.offers} color="text-offer" />
-      </dl>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        {children}
+        <dl aria-label="Your numbers so far" className="flex shrink-0 flex-wrap gap-x-10 gap-y-3">
+          <Stat label="Sent" value={stats.total} />
+          <Stat label="Answered" value={stats.answered} note={`${stats.responseRate}%`} />
+          <Stat label="Interviews" value={stats.interviews} color="text-interview" />
+          <Stat label="Offers" value={stats.offers} color="text-offer" />
+        </dl>
+      </div>
 
       <p role="status" className="sr-only">
         {announcement}
       </p>
 
-      <div className="mt-8 -mx-5 snap-x snap-mandatory overflow-x-auto px-5 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:snap-none lg:px-0">
-        <div className="grid min-w-[52rem] grid-cols-4 gap-3">
+      {/* A soft light follows the mouse across the cards (.board-card in globals.css) */}
+      <div
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse") return;
+          // Each card gets the pointer in its own coordinates, so the light runs across them
+          for (const card of event.currentTarget.querySelectorAll<HTMLElement>(".board-card")) {
+            const box = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${event.clientX - box.left}px`);
+            card.style.setProperty("--my", `${event.clientY - box.top}px`);
+          }
+        }}
+        className="mt-8 -mx-5 snap-x snap-mandatory overflow-x-auto px-5 pb-3 sm:-mx-8 sm:px-8 xl:mx-0 xl:snap-none xl:px-0">
+        <div className="grid min-w-[52rem] grid-cols-4 gap-4">
           {Object.values(JobStatus).map((status, column) => {
             const cards = jobs.filter((job) => job.status === status);
             return (
@@ -119,7 +134,7 @@ export function SandboxBoard() {
                 }}
                 onDrop={(event) => drop(event, status)}
                 style={stagger(column)}
-                className={`settle flex min-h-80 snap-start flex-col rounded-lg border p-2 transition-colors duration-150 ${
+                className={`settle flex min-h-80 snap-start flex-col rounded-lg border p-2 transition-colors duration-150 lg:min-h-[calc(100dvh-17rem)] ${
                   over === status ? "border-accent bg-accent-soft" : "border-rule bg-surface/60"
                 }`}>
                 <h2 id={`sandbox-${status}`} className="flex items-center gap-2 px-1.5 pt-1 pb-2.5 text-sm font-semibold">
@@ -148,7 +163,7 @@ export function SandboxBoard() {
                         onDragEnd={() => setDragging(null)}
                         // Dealt onto the board in the demo's order, column by column
                         style={stagger(4 + startingJobs.findIndex((j) => j.company === job.company))}
-                        className={`${moved.has(job.company) ? "" : "deal"} cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] transition-[opacity,border-color] duration-150 hover:border-rule-strong active:cursor-grabbing ${
+                        className={`${moved.has(job.company) ? "" : "deal"} board-card cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] hover:border-accent/50 active:cursor-grabbing ${
                           dragging === job.company ? "opacity-40" : ""
                         }`}>
                         <p className="truncate font-semibold">{job.company}</p>
