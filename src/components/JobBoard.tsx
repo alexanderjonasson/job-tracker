@@ -5,6 +5,7 @@ import {
   startTransition,
   useOptimistic,
   useState,
+  ViewTransition,
 } from "react";
 import Link from "next/link";
 import { JobStatus } from "@/generated/prisma/enums";
@@ -40,6 +41,10 @@ export function JobBoard({ jobs }: { jobs: BoardJob[] }) {
       current.map((job) => (job.id === id ? { ...job, status } : job)),
   );
   const [dragging, setDragging] = useState<number | null>(null);
+  // Cards that have moved skip the opening animation when they remount in
+  // their new column, so they land instead of fading in again
+  const [moved, setMoved] = useState<ReadonlySet<number>>(new Set());
+  const markMoved = (id: number) => setMoved((current) => new Set(current).add(id));
   const [over, setOver] = useState<JobStatus | null>(null);
 
   function drop(event: DragEvent, status: JobStatus) {
@@ -52,7 +57,9 @@ export function JobBoard({ jobs }: { jobs: BoardJob[] }) {
     const formData = new FormData();
     formData.set("id", String(id));
     formData.set("status", status);
-    // The card moves at once; the server's answer replaces it when it comes
+    // The card moves at once; the server's answer replaces it when it comes.
+    // Being a Transition, the move is animated by the ViewTransition below.
+    markMoved(id);
     startTransition(async () => {
       moveJob({ id, status });
       await updateJobStatus(formData);
@@ -98,44 +105,49 @@ export function JobBoard({ jobs }: { jobs: BoardJob[] }) {
               </h2>
               <ul className="flex flex-1 flex-col gap-2">
                 {cards.map((job, i) => (
-                  <li
-                    key={job.id}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/plain", String(job.id));
-                      event.dataTransfer.effectAllowed = "move";
-                      setDragging(job.id);
-                    }}
-                    onDragEnd={() => setDragging(null)}
-                    style={stagger(i)}
-                    className={`settle cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] transition-[opacity,box-shadow,border-color] duration-150 hover:border-rule-strong active:cursor-grabbing ${
-                      dragging === job.id ? "opacity-40" : ""
-                    }`}
-                  >
-                    <Link
-                      href={`/jobs/${job.id}`}
-                      draggable={false}
-                      className={`block truncate rounded-sm font-semibold hover:text-accent ${focusRing}`}
+                  // A status change (drag, or the select's server action) is
+                  // a Transition, so the card flies to its new column and the
+                  // others close the gap. Classes in globals.css.
+                  <ViewTransition key={job.id} name={`job-${job.id}`} share="flying" default="card">
+                    <li
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", String(job.id));
+                        event.dataTransfer.effectAllowed = "move";
+                        setDragging(job.id);
+                      }}
+                      onDragEnd={() => setDragging(null)}
+                      style={stagger(i)}
+                      className={`${moved.has(job.id) ? "" : "settle"} cursor-grab rounded-md border border-rule bg-surface p-3 shadow-[0_1px_0_var(--rule)] transition-[opacity,box-shadow,border-color] duration-150 hover:border-rule-strong active:cursor-grabbing ${
+                        dragging === job.id ? "opacity-40" : ""
+                      }`}
                     >
-                      {job.company}
-                    </Link>
-                    <p className={`truncate text-sm ${muted}`}>{job.role}</p>
-                    <p className="mt-2 text-xs tabular-nums">
-                      <span className={muted}>Applied {job.applied}</span>
-                      {job.waitingDays !== null && (
-                        <span className="mt-0.5 block font-medium text-waiting [font-variant-numeric:normal]">
-                          {job.waitingDays} days, no answer
-                        </span>
-                      )}
-                    </p>
-                    <div className="mt-3">
-                      <StatusForm
-                        id={job.id}
-                        status={job.status}
-                        label={`Status for ${job.company}`}
-                      />
-                    </div>
-                  </li>
+                      <Link
+                        href={`/jobs/${job.id}`}
+                        draggable={false}
+                        className={`block truncate rounded-sm font-semibold hover:text-accent ${focusRing}`}
+                      >
+                        {job.company}
+                      </Link>
+                      <p className={`truncate text-sm ${muted}`}>{job.role}</p>
+                      <p className="mt-2 text-xs tabular-nums">
+                        <span className={muted}>Applied {job.applied}</span>
+                        {job.waitingDays !== null && (
+                          <span className="mt-0.5 block font-medium text-waiting [font-variant-numeric:normal]">
+                            {job.waitingDays} days, no answer
+                          </span>
+                        )}
+                      </p>
+                      <div className="mt-3">
+                        <StatusForm
+                          id={job.id}
+                          status={job.status}
+                          label={`Status for ${job.company}`}
+                          onSubmit={() => markMoved(job.id)}
+                        />
+                      </div>
+                    </li>
+                  </ViewTransition>
                 ))}
                 {cards.length === 0 && (
                   <li
