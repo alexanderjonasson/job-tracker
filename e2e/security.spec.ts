@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { addJob, signUp } from "./helpers";
 
 test("signed-out visitors are sent to sign in", async ({ page }) => {
@@ -23,13 +23,36 @@ test("nobody can see or change someone else's application", async ({ browser }) 
   await bob.goto(`/jobs/${id}`);
   await expect(bob.getByRole("heading", { name: "Not found" })).toBeVisible();
 
-  // Bob sends a status change for Alice's id from his own list page
+  // Bob sends Alice's id from the forms on his own pages. Each answer is awaited, or the
+  // check below could run before the server has done anything.
   await bob.goto("/jobs");
   await addJob(bob, "Bob's job", "Developer");
-  await bob.locator('input[name="id"]').first().evaluate((el, value) => el.setAttribute("value", value), id);
-  await bob.getByRole("combobox").first().selectOption("OFFER");
+  const sendAliceId = async (control: Locator, send: () => Promise<unknown>) => {
+    await control.evaluate((el: HTMLButtonElement | HTMLSelectElement, value) => {
+      el.form!.querySelector('input[name="id"]')!.setAttribute("value", value);
+    }, id);
+    const waiting = bob.waitForResponse((response) => response.request().method() === "POST");
+    await send();
+    const answer = await waiting;
+    await answer.finished();
+    // Alice's id really was sent, so the test can't pass by asking for Bob's own job
+    expect(answer.request().postData()).toMatch(new RegExp(`name="[^"]*id"\\s+${id}\\s`));
+  };
+  bob.on("dialog", (dialog) => dialog.accept());
+
+  const status = bob.getByRole("combobox", { name: "Status for Bob's job" });
+  await sendAliceId(status, () => status.selectOption("OFFER"));
+  await bob.goto("/jobs");
+  const remove = bob.getByRole("button", { name: "Delete Bob's job" });
+  await sendAliceId(remove, () => remove.click());
+  await bob.goto("/jobs");
+  await bob.getByRole("link", { name: "Bob's job" }).click();
+  await bob.getByLabel("Company").fill("Bob was here");
+  const save = bob.getByRole("button", { name: "Save changes" });
+  await sendAliceId(save, () => save.click());
 
   await alice.reload();
+  await expect(alice.getByRole("heading", { name: "Secret Corp", level: 1 })).toBeVisible();
   await expect(alice.getByRole("region", { name: "Timeline" }).getByText("Offer")).toHaveCount(0);
 });
 
