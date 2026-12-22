@@ -14,8 +14,8 @@ import { DeleteJobButton } from "@/components/DeleteJobButton";
 import { JobForm } from "@/components/JobForm";
 import { ProgressLabel, StageTrack } from "@/components/StageTrack";
 import { StatusForm } from "@/components/StatusForm";
-import { buttonDanger, link, muted, pageWidth } from "@/lib/ui";
-import { deleteJob, updateJob } from "../actions";
+import { button, buttonDanger, link, muted, pageWidth } from "@/lib/ui";
+import { deleteJob, undoStatus, updateJob } from "../actions";
 
 export const metadata: Metadata = { title: "Application" };
 
@@ -101,6 +101,15 @@ async function JobDetails({ params }: { params: PageProps<"/jobs/[id]">["params"
                 </li>
               ))}
             </ol>
+            {job.statusChanges.length > 1 && (
+              <form action={undoStatus} className="mt-5">
+                <input type="hidden" name="id" value={job.id} />
+                <input type="hidden" name="status" value={job.status} />
+                <button type="submit" className={button("secondary", "sm")}>
+                  Undo the last step
+                </button>
+              </form>
+            )}
           </section>
 
           <form action={deleteJob} className="border-t border-rule pt-6">

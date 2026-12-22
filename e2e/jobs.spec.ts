@@ -108,6 +108,38 @@ test("move applications between columns on the board", async ({ page }) => {
   await expect(column("Offer").getByRole("link", { name: "Globex" })).toBeVisible();
 });
 
+test("undo a mistaken move, on the board and from the timeline", async ({ page }) => {
+  // Room for the whole board: having to scroll first breaks Playwright's drag
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await signUp(page);
+  await addJob(page, "Acme", "Developer");
+  await page.getByRole("link", { name: "Board" }).click();
+  await expect(page).toHaveURL("/jobs?view=board");
+  const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
+  const status = page.getByRole("combobox", { name: "Status for Acme" });
+
+  await page.getByRole("listitem").filter({ hasText: "Acme" }).dragTo(column("Offer"));
+  await expect(page.getByText("Acme moved to Offer.")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(column("Applied").getByRole("link", { name: "Acme" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+
+  await status.selectOption("INTERVIEW");
+  await expect(page.getByText("Acme moved to Interview.")).toBeVisible();
+  await status.selectOption("REJECTED");
+  await expect(page.getByText("Acme moved to Rejected.")).toBeVisible();
+
+  // Only the last step goes; the interview was real
+  await page.getByRole("link", { name: "Acme" }).click();
+  await page.getByRole("button", { name: "Undo the last step" }).click();
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await expect(timeline.getByRole("listitem")).toHaveText([/Applied/, /Interview/]);
+  await page.getByRole("button", { name: "Undo the last step" }).click();
+  await expect(timeline.getByRole("listitem")).toHaveText([/Applied/]);
+  await expect(page.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("APPLIED");
+});
+
 test("delete an application after confirming", async ({ page }) => {
   await signUp(page);
   await addJob(page, "Acme", "Developer");
