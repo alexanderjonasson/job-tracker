@@ -57,3 +57,31 @@ test("nobody can sign up with a demo address", async ({ page, request }) => {
   await expect(page.getByText("That address is kept for demo accounts")).toBeVisible();
   await expect(page).toHaveURL("/sign-up");
 });
+
+test("nobody can undo a step in someone else's application", async ({ browser }) => {
+  const openWithOffer = async (name: string) => {
+    const page = await (await browser.newContext()).newPage();
+    await signUp(page, name);
+    await addJob(page, `${name} Corp`, "Developer");
+    await page.getByRole("link", { name: `${name} Corp` }).click();
+    await page.getByRole("combobox", { name: "Status" }).selectOption("OFFER");
+    await expect(page.getByRole("button", { name: "Undo the last step" })).toBeVisible();
+    return page;
+  };
+  const alice = await openWithOffer("Alice");
+  const bob = await openWithOffer("Bob");
+
+  const undo = bob.getByRole("button", { name: "Undo the last step" });
+  const id = alice.url().split("/").pop()!;
+  await undo.evaluate((el: HTMLButtonElement, value) => {
+    el.form!.querySelector('input[name="id"]')!.setAttribute("value", value);
+  }, id);
+  const waiting = bob.waitForResponse((response) => response.request().method() === "POST");
+  await undo.click();
+  const answer = await waiting;
+  await answer.finished();
+  expect(answer.request().postData()).toMatch(new RegExp(`name="[^"]*id"\\s+${id}\\s`));
+
+  await alice.reload();
+  await expect(alice.getByRole("region", { name: "Timeline" }).getByText("Offer")).toBeVisible();
+});

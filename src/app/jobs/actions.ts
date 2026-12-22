@@ -95,6 +95,33 @@ export async function updateJobStatus(formData: FormData) {
   refresh();
 }
 
+// Takes back the latest status, as if it was never set: a mistaken drag should not
+// count as an interview for ever. The form sends the status it wants to take back, so
+// pressing twice, or from an old page, can't remove a step the user didn't mean.
+export async function undoStatus(formData: FormData) {
+  const user = await requireUser();
+  const undo = parseStatusUpdate(formData);
+  if (!undo) return;
+
+  await prisma.$transaction(async (tx) => {
+    const [latest, before] = await tx.statusChange.findMany({
+      where: { jobId: undo.id, job: { userId: user.id } },
+      orderBy: [{ changedAt: "desc" }, { id: "desc" }],
+      take: 2,
+    });
+    // The first step, "Applied", stays
+    if (!before || latest.status !== undo.status) return;
+
+    const { count } = await tx.job.updateMany({
+      where: { id: undo.id, userId: user.id, status: undo.status },
+      data: { status: before.status },
+    });
+    if (count === 1) await tx.statusChange.delete({ where: { id: latest.id } });
+  });
+
+  refresh();
+}
+
 export async function deleteJob(formData: FormData) {
   const user = await requireUser();
   const id = parseJobId(formData.get("id"));
