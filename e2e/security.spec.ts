@@ -47,7 +47,8 @@ test("nobody can see or change someone else's application", async ({ browser }) 
   await sendAliceId(remove, () => remove.click());
   await bob.goto("/jobs");
   await bob.getByRole("link", { name: "Bob's job" }).click();
-  await bob.getByLabel("Company").fill("Bob was here");
+  // Exact and by role: the list's search box ("Search company…") stays in the page, hidden
+  await bob.getByRole("textbox", { name: "Company", exact: true }).fill("Bob was here");
   const save = bob.getByRole("button", { name: "Save changes" });
   await sendAliceId(save, () => save.click());
 
