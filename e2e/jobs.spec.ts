@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { addJob, addJobForm, signUp } from "./helpers";
 
+// React ignores events for a moment while a view transition starts, and a test is fast
+// enough to pick a status right then. Without the animation there is no such moment.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(Document.prototype, "startViewTransition"));
+});
+
 test("add an application, write notes and move it to interview", async ({ page }) => {
   await signUp(page);
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
@@ -102,6 +108,8 @@ test("move applications between columns on the board", async ({ page }) => {
   await expect(column("Offer").getByRole("link", { name: "Acme" })).toBeVisible();
   await expect(acme).toBeFocused();
   await page.getByRole("combobox", { name: "Status for Acme" }).selectOption("INTERVIEW");
+  // Saved before the page is loaded again
+  await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
 
   await page.reload();
   await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
