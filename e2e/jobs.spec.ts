@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { addJob, addJobForm, signUp } from "./helpers";
 
+// React ignores events for a moment while a view transition starts, and a test is fast
+// enough to pick a status right then. Without the animation there is no such moment.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(Document.prototype, "startViewTransition"));
+});
+
 test("add an application, write notes and move it to interview", async ({ page }) => {
   await signUp(page);
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
@@ -13,11 +19,11 @@ test("add an application, write notes and move it to interview", async ({ page }
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 
-  await page.getByRole("combobox", { name: "Status" }).selectOption("INTERVIEW");
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("INTERVIEW");
   const timeline = page.getByRole("region", { name: "Timeline" });
   await expect(timeline.getByText("Interview")).toBeVisible();
   await expect(timeline.getByText("Applied")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("INTERVIEW");
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("INTERVIEW");
 
   await page.reload();
   await expect(page.getByRole("textbox", { name: /Notes/ })).toHaveValue("Recruiter is called Anna");
@@ -31,7 +37,7 @@ test("arrow keys browse the statuses and only the chosen one is saved", async ({
   await addJob(page, "Acme", "Developer");
   await page.getByRole("link", { name: "Acme" }).click();
 
-  const status = page.getByRole("combobox", { name: "Status" });
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
   await status.focus();
   await status.press("ArrowDown");
   await status.press("ArrowDown");
@@ -102,6 +108,8 @@ test("move applications between columns on the board", async ({ page }) => {
   await expect(column("Offer").getByRole("link", { name: "Acme" })).toBeVisible();
   await expect(acme).toBeFocused();
   await page.getByRole("combobox", { name: "Status for Acme" }).selectOption("INTERVIEW");
+  // Saved before the page is loaded again
+  await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
 
   await page.reload();
   await expect(column("Interview").getByRole("link", { name: "Acme" })).toBeVisible();
@@ -137,7 +145,7 @@ test("undo a mistaken move, on the board and from the timeline", async ({ page }
   await page.getByRole("button", { name: "Undo the last step" }).click();
   await expect(timeline.getByRole("listitem")).toHaveText([/Applied/]);
   await expect(page.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("APPLIED");
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("APPLIED");
 });
 
 test("delete an application after confirming", async ({ page }) => {

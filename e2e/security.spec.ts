@@ -88,7 +88,7 @@ test("nobody can undo a step in someone else's application", async ({ browser })
     await signUp(page, name);
     await addJob(page, `${name} Corp`, "Developer");
     await page.getByRole("link", { name: `${name} Corp` }).click();
-    await page.getByRole("combobox", { name: "Status" }).selectOption("OFFER");
+    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("OFFER");
     await expect(page.getByRole("button", { name: "Undo the last step" })).toBeVisible();
     return page;
   };
