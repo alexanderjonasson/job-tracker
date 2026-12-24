@@ -4,7 +4,7 @@
 
 Keeps track of job applications: company, role, the link to the ad, your notes and where each one stands. It tells you which applications have gone two weeks without an answer, so you know who to follow up with.
 
-**[Try the live demo](https://job-tracker-topaz-xi.vercel.app)**: press *Try the demo* and you get an account of your own with eight example applications. It's deleted after 24 hours.
+**[Try the live demo](https://job-tracker-topaz-xi.vercel.app)**: press *Try the demo* and you get an account of your own with eight example applications. It's deleted within two days.
 
 <img src="docs/start.png" alt="The start page with a demo button and a preview of applications at different stages" width="100%" />
 
@@ -41,7 +41,7 @@ Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with P
 
 **A migration that keeps data.** Accounts were added after the app was in use. The migration moves existing applications to a placeholder owner and gives them a timeline from their dates, and `npm run claim-jobs -- you@example.com` moves them to a real account.
 
-**A demo nobody can break for anyone else.** *Try the demo* creates a new account with a random email and password and fills it with eight example applications, so visitors can edit and delete freely. A Vercel cron job deletes demo accounts after 24 hours, and the endpoint only answers with the right `CRON_SECRET`.
+**A demo nobody can break for anyone else.** *Try the demo* creates a new account with a random email and password and fills it with eight example applications, so visitors can edit and delete freely. A Vercel cron job runs every night and deletes demo accounts older than 24 hours, and the endpoint only answers with the right `CRON_SECRET`.
 
 **Validation with real messages.** Input is checked in plain functions ([`src/lib/job-input.ts`](src/lib/job-input.ts)) that are unit tested. Links must be http or https, so `javascript:` can never end up in an `href`, and a failed save keeps what you typed.
 
@@ -49,8 +49,8 @@ Next.js 16 (Server Components and Server Actions), TypeScript, PostgreSQL with P
 
 GitHub Actions runs on every pull request:
 
-- type checks, ESLint and 34 unit tests (validation, follow-up dates, stats, stages, demo data, time zones)
-- the whole app built and started with Docker Compose, exactly as below, and then 13 Playwright tests against it: adding, editing and deleting, search and filters, the board, the demo, signed-out redirects, closed auth endpoints, one user trying to read and change another user's application, and axe-core accessibility checks of the start page, sign in, the list and the board in both themes
+- type checks, ESLint and unit tests (validation, follow-up dates, stats, stages, demo data, time zones)
+- the whole app built and started with Docker Compose, exactly as below, and then Playwright tests against it: adding, editing and deleting, search and filters, the board, the demo, signed-out redirects, closed auth endpoints, one user trying to read and change another user's application, and axe-core accessibility checks of the start page, sign in, the list and the board in both themes
 
 ## Running it
 

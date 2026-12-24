@@ -106,7 +106,7 @@ export async function Header() {
 
       {isDemo && (
         <aside aria-label="Demo account" className="mx-3 mb-3 rounded-md bg-accent-soft p-3 text-sm">
-          You&apos;re in a demo account. It&apos;s deleted after 24 hours.{" "}
+          You&apos;re in a demo account. It&apos;s deleted within two days.{" "}
           <Link href="/sign-up" className={link}>
             Create your own
           </Link>
