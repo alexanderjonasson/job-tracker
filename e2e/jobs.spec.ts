@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addJob, addJobForm, signUp } from "./helpers";
+import { addJob, addJobForm, signUp, setOwnAddress } from "./helpers";
 
 // React ignores events for a moment while a view transition starts, and a test is fast
 // enough to pick a status right then. Without the animation there is no such moment.
@@ -179,6 +179,7 @@ test("delete from the details page after confirming", async ({ page }) => {
 });
 
 test("the demo opens a fresh account with example data", async ({ page }) => {
+  await setOwnAddress(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL("/jobs");

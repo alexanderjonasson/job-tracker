@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { setOwnAddress } from "./helpers";
 
 // axe-core checks contrast, labels, landmarks and more, in both themes
 for (const colorScheme of ["light", "dark"] as const) {
@@ -14,6 +15,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     test("the list and the board have no accessibility problems", async ({ page }) => {
+      await setOwnAddress(page);
       await page.goto("/");
       await page.getByRole("button", { name: "Try the demo" }).click();
       await expect(page.getByRole("heading", { name: "Applications", level: 1 })).toBeVisible();

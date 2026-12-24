@@ -1,6 +1,14 @@
 import { type Page, expect } from "@playwright/test";
 
+// The app limits new accounts per address, and here every test comes from the same
+// one. Call it before making an account, so tests don't use up each other's limit.
+export async function setOwnAddress(page: Page) {
+  const part = () => Math.floor(Math.random() * 256);
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
+}
+
 export async function signUp(page: Page, name = "Test User") {
+  await setOwnAddress(page);
   const email = `${name.toLowerCase().replace(/\W+/g, "-")}-${crypto.randomUUID()}@example.com`;
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill(name);
