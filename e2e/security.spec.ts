@@ -57,6 +57,12 @@ test("nobody can see or change someone else's application", async ({ browser }) 
   await expect(alice.getByRole("region", { name: "Timeline" }).getByText("Offer")).toHaveCount(0);
 });
 
+test("a number too large to be an id gives the normal 404", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/jobs/9999999999");
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+});
+
 // Signing in and up this way would skip the limits on attempts
 test("nothing can be changed through Better Auth's own endpoints", async ({ request }) => {
   for (const path of ["sign-in/email", "sign-up/email", "change-password", "delete-user", "update-user"]) {

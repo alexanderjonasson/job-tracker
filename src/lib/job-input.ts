@@ -36,10 +36,14 @@ export function parseJobUrl(value: string): string | null {
   }
 }
 
+// Ids are Postgres integers: a larger number makes the query fail, and the
+// visitor would get the error page instead of a 404
+const maxId = 2 ** 31 - 1;
+
 export function parseJobId(value: unknown): number | null {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
   const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+  return id > 0 && id <= maxId ? id : null;
 }
 
 export function parseJobDetails(formData: FormData): ParseResult<JobDetails> {
