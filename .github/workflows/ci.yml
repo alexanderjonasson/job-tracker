@@ -53,6 +53,12 @@ jobs:
           echo "The app never answered"
           exit 1
 
+      - name: The app is not root, and the database is only open to this computer
+        run: |
+          test "$(docker compose exec -T app id -un)" = node
+          docker compose exec -T app touch .next/write-test
+          docker compose port db 5432 | tee /dev/stderr | grep -q '^127\.0\.0\.1:'
+
       - run: npm ci
       - run: npx playwright install --with-deps chromium
 
