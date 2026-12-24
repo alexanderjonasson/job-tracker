@@ -43,6 +43,26 @@ enum JobStatus {
   REJECTED
 }
 
+// One row per wrong password, to slow down password guessing (see
+// src/lib/limits.ts). Rows older than 15 minutes are deleted.
+model SignInFailure {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+// One row per new account, to limit accounts per address. Rows older than an
+// hour are deleted.
+model AccountCreation {
+  id        String   @id @default(cuid())
+  ip        String
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+}
+
 // The tables below are the ones Better Auth needs
 
 model User {

@@ -57,22 +57,18 @@ test("nobody can see or change someone else's application", async ({ browser }) 
   await expect(alice.getByRole("region", { name: "Timeline" }).getByText("Offer")).toHaveCount(0);
 });
 
-test("auth endpoints the app doesn't use are closed", async ({ request }) => {
-  for (const path of ["change-password", "delete-user", "update-user"]) {
+// Signing in and up this way would skip the limits on attempts
+test("nothing can be changed through Better Auth's own endpoints", async ({ request }) => {
+  for (const path of ["sign-in/email", "sign-up/email", "change-password", "delete-user", "update-user"]) {
     const response = await request.post(`/api/auth/${path}`, { data: {} });
-    expect(response.status(), path).toBe(404);
+    expect(response.status(), path).toBe(405);
   }
 });
 
 // The nightly clean-up deletes every account on the demo domain, so a real
 // account there would vanish after a day. Only "Try the demo" makes them.
-test("nobody can sign up with a demo address", async ({ page, request }) => {
+test("nobody can sign up with a demo address", async ({ page }) => {
   const email = `Me-${crypto.randomUUID()}@Demo.Example.com`;
-  const response = await request.post("/api/auth/sign-up/email", {
-    data: { name: "Me", email, password: "a-long-password" },
-  });
-  expect(response.status()).toBe(400);
-
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill("Me");
   await page.getByLabel("Email").fill(email);
