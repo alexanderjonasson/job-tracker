@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import type { JobFormState } from "@/app/jobs/actions";
 import type { JobDetails } from "@/lib/job-input";
 import { buttonPrimary, errorText, input, label } from "@/lib/ui";
@@ -20,6 +20,12 @@ export function JobForm({ action, jobId, defaults = {}, submitLabel, savedMessag
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const values = state.status === "error" ? state.values : defaults;
   const isNew = jobId === undefined;
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  // The rebuilt form below has lost the focus, so it goes to the error
+  useEffect(() => {
+    if (state.status === "error") messageRef.current?.focus();
+  }, [state]);
 
   return (
     // A new key after an error rebuilds the inputs with what was typed
@@ -69,7 +75,7 @@ export function JobForm({ action, jobId, defaults = {}, submitLabel, savedMessag
         <button type="submit" disabled={pending} className={buttonPrimary}>
           {pending ? "Saving..." : submitLabel}
         </button>
-        <p aria-live="polite" className="text-sm">
+        <p ref={messageRef} tabIndex={-1} aria-live="polite" className="text-sm">
           {state.status === "error" && <span className={errorText}>{state.error}</span>}
           {state.status === "saved" && !pending && <span className="text-accent">{savedMessage}</span>}
         </p>

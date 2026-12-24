@@ -66,6 +66,8 @@ test("a bad link is explained and what was typed is kept", async ({ page }) => {
   await form.getByRole("button", { name: "Add application" }).click();
 
   await expect(page.getByText("The link has to start with http:// or https://.")).toBeVisible();
+  // The focus moves to the message instead of being lost when the form is rebuilt
+  await expect(page.locator("p:focus")).toHaveText("The link has to start with http:// or https://.");
   await expect(form.getByLabel("Company")).toHaveValue("Acme");
 });
 

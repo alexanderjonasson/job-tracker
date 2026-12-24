@@ -89,10 +89,11 @@ describe("parseJobUrl", () => {
 describe("parseJobId", () => {
   it("reads a positive whole number", () => {
     expect(parseJobId("42")).toBe(42);
+    expect(parseJobId("2147483647")).toBe(2147483647);
   });
 
   it("stops missing, zero, negative, decimal and odd ids", () => {
-    for (const value of [null, undefined, "", "0", "-1", "1.5", "abc", "1e3", " 7", "99999999999999999999"]) {
+    for (const value of [null, undefined, "", "0", "-1", "1.5", "abc", "1e3", " 7", "2147483648", "99999999999999999999"]) {
       expect(parseJobId(value)).toBeNull();
     }
   });
